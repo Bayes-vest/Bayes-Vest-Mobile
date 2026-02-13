@@ -1,11 +1,10 @@
 // API Configuration
 
 export const API_CONFIG = {
-    // Development - replace with your local IP (not localhost!)
-    BASE_URL: 'http://192.168.1.100:3000/api',
 
-    // Production
-    // BASE_URL: 'https://api.bayesvest.com/api',
+    BASE_URL: 'http://172.20.10.6:3000/api',
+
+
 
     TIMEOUT: 10000,
 };
@@ -17,6 +16,8 @@ export const ENDPOINTS = {
         LOGIN: '/auth/login',
         VERIFY_EMAIL: '/auth/verify-email',
         RESEND_OTP: '/auth/resend-otp',
+        FORGOT_PASSWORD: '/auth/forgot-password',
+        RESET_PASSWORD: '/auth/reset-password',
         LOGOUT: '/auth/logout',
     },
     USER: {

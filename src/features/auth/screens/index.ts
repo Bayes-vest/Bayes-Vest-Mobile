@@ -1,3 +1,7 @@
 // Auth screens
 export { SplashScreen } from './SplashScreen';
-// Will add: LoginScreen, RegisterScreen, VerifyOTPScreen
+export { OnboardingScreen } from './OnboardingScreen';
+export { SignUpScreen } from './SignUpScreen';
+export { LoginScreen } from './LoginScreen';
+export { ForgotPasswordScreen } from './ForgotPasswordScreen';
+export { OTPVerificationScreen } from './OTPVerificationScreen';

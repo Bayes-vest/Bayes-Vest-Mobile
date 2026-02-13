@@ -1,150 +1,133 @@
-// Typography - Based on Upper design system
-// Using Plus Jakarta Sans from Google Fonts
+// Typography - Plus Jakarta Sans + Urbanist
+// Jakarta Sans: Headings, labels, buttons (geometric, modern)
+// Urbanist: Body text, descriptions (friendly, readable)
 
-// Font families
 export const FontFamily = {
-    // Plus Jakarta Sans - Primary font
-    regular: 'PlusJakartaSans_400Regular',
-    medium: 'PlusJakartaSans_500Medium',
+    // Plus Jakarta Sans - Headings & UI elements
+    heading: 'PlusJakartaSans_700Bold',
+    headingSemiBold: 'PlusJakartaSans_600SemiBold',
+    headingMedium: 'PlusJakartaSans_500Medium',
+    headingExtraBold: 'PlusJakartaSans_800ExtraBold',
+
+    // Urbanist - Body text & descriptions
+    body: 'Urbanist_400Regular',
+    bodyMedium: 'Urbanist_500Medium',
+    bodySemiBold: 'Urbanist_600SemiBold',
+    bodyBold: 'Urbanist_700Bold',
+
+    // Aliases for convenience
+    regular: 'Urbanist_400Regular',
+    medium: 'Urbanist_500Medium',
     semiBold: 'PlusJakartaSans_600SemiBold',
     bold: 'PlusJakartaSans_700Bold',
     extraBold: 'PlusJakartaSans_800ExtraBold',
 
-    // System fallbacks (used if Google Fonts fail to load)
-    systemRegular: 'System',
-    systemBold: 'System',
+    // System fallbacks
+    system: 'System',
 } as const;
 
-// ============ Mobile Landing Typography ============
+// ============ Landing Typography (Jakarta Sans heavy) ============
 export const LandingTypography = {
     headlineLarge: {
-        fontFamily: FontFamily.bold,
-        fontSize: 48,
-        lineHeight: 64,
-        letterSpacing: 0.25,
+        fontFamily: FontFamily.headingExtraBold,
+        fontSize: 40,
+        lineHeight: 52,
+        letterSpacing: -0.5,
     },
     headlineMedium: {
-        fontFamily: FontFamily.bold,
-        fontSize: 32,
-        lineHeight: 40,
-        letterSpacing: 0.25,
-    },
-    headlineSmall: {
-        fontFamily: FontFamily.semiBold,
-        fontSize: 20,
-        lineHeight: 28,
-        letterSpacing: 0.25,
-    },
-    titleLarge: {
-        fontFamily: FontFamily.semiBold,
-        fontSize: 32,
-        lineHeight: 40,
-        letterSpacing: 0,
-    },
-    titleMedium: {
-        fontFamily: FontFamily.medium,
-        fontSize: 20,
-        lineHeight: 28,
-        letterSpacing: 0.25,
-    },
-    titleSmall: {
-        fontFamily: FontFamily.medium,
-        fontSize: 16,
-        lineHeight: 24,
-        letterSpacing: 0.01,
-    },
-    titleUppercase: {
-        fontFamily: FontFamily.medium,
-        fontSize: 14,
-        lineHeight: 24,
-        letterSpacing: 0.5,
-        textTransform: 'uppercase' as const,
-    },
-    body: {
-        fontFamily: FontFamily.regular,
-        fontSize: 16,
-        lineHeight: 24,
-        letterSpacing: 0.01,
-    },
-} as const;
-
-// ============ App Typography ============
-export const AppTypography = {
-    headlineLarge: {
-        fontFamily: FontFamily.bold,
-        fontSize: 32,
-        lineHeight: 40,
-        letterSpacing: 0,
-    },
-    headlineMedium: {
-        fontFamily: FontFamily.bold,
+        fontFamily: FontFamily.heading,
         fontSize: 28,
         lineHeight: 36,
-        letterSpacing: 0,
+        letterSpacing: -0.3,
     },
     headlineSmall: {
-        fontFamily: FontFamily.semiBold,
-        fontSize: 24,
-        lineHeight: 32,
-        letterSpacing: 0,
-    },
-    titleLarge: {
-        fontFamily: FontFamily.medium,
+        fontFamily: FontFamily.headingSemiBold,
         fontSize: 20,
-        lineHeight: 24,
+        lineHeight: 28,
         letterSpacing: 0,
     },
-    titleMedium: {
-        fontFamily: FontFamily.medium,
+    body: {
+        fontFamily: FontFamily.body,
         fontSize: 16,
-        lineHeight: 20,
-        letterSpacing: 0.15,
+        lineHeight: 24,
+        letterSpacing: 0.1,
     },
-    titleSmall: {
-        fontFamily: FontFamily.medium,
+    bodySmall: {
+        fontFamily: FontFamily.body,
         fontSize: 14,
         lineHeight: 20,
         letterSpacing: 0.1,
     },
+} as const;
+
+// ============ App Typography (Mixed) ============
+export const AppTypography = {
+    // Jakarta Sans for headings
+    headlineLarge: {
+        fontFamily: FontFamily.heading,
+        fontSize: 28,
+        lineHeight: 36,
+        letterSpacing: -0.3,
+    },
+    headlineMedium: {
+        fontFamily: FontFamily.heading,
+        fontSize: 24,
+        lineHeight: 32,
+        letterSpacing: -0.2,
+    },
+    headlineSmall: {
+        fontFamily: FontFamily.headingSemiBold,
+        fontSize: 20,
+        lineHeight: 28,
+        letterSpacing: 0,
+    },
+    // Jakarta Sans for titles/labels
+    titleLarge: {
+        fontFamily: FontFamily.headingSemiBold,
+        fontSize: 18,
+        lineHeight: 24,
+        letterSpacing: 0,
+    },
+    titleMedium: {
+        fontFamily: FontFamily.headingMedium,
+        fontSize: 16,
+        lineHeight: 22,
+        letterSpacing: 0.1,
+    },
     labelLarge: {
-        fontFamily: FontFamily.medium,
+        fontFamily: FontFamily.headingSemiBold,
         fontSize: 14,
         lineHeight: 20,
         letterSpacing: 0.1,
     },
     labelMedium: {
-        fontFamily: FontFamily.medium,
+        fontFamily: FontFamily.headingMedium,
         fontSize: 12,
         lineHeight: 16,
-        letterSpacing: 0.5,
+        letterSpacing: 0.3,
     },
-    labelSmall: {
-        fontFamily: FontFamily.medium,
-        fontSize: 11,
-        lineHeight: 16,
-        letterSpacing: 0.5,
-    },
+    // Urbanist for body text
     bodyLarge: {
-        fontFamily: FontFamily.regular,
+        fontFamily: FontFamily.body,
         fontSize: 16,
         lineHeight: 24,
-        letterSpacing: 0.5,
+        letterSpacing: 0.15,
     },
     bodyMedium: {
-        fontFamily: FontFamily.regular,
+        fontFamily: FontFamily.body,
         fontSize: 14,
         lineHeight: 20,
-        letterSpacing: 0.25,
+        letterSpacing: 0.15,
     },
     bodySmall: {
-        fontFamily: FontFamily.regular,
+        fontFamily: FontFamily.body,
         fontSize: 12,
         lineHeight: 16,
-        letterSpacing: 0.4,
+        letterSpacing: 0.2,
     },
 } as const;
 
-// Legacy FontSize for backward compatibility
+// Legacy FontSize
 export const FontSize = {
     xs: 10,
     sm: 12,
@@ -154,14 +137,5 @@ export const FontSize = {
     xl: 20,
     xxl: 24,
     xxxl: 32,
-    display: 48,
-} as const;
-
-// Font weight mapping (for use with fontWeight style prop as fallback)
-export const FontWeight = {
-    regular: '400' as const,
-    medium: '500' as const,
-    semiBold: '600' as const,
-    bold: '700' as const,
-    extraBold: '800' as const,
+    display: 40,
 } as const;

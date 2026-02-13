@@ -1,94 +1,72 @@
-// Design System Colors - Based on Upper design system
+// Design System Colors - Warm Light Theme
 
 export const Colors = {
-    // ============ Base Colors ============
-    primary: '#613DE4',           // Purple 5
-    primaryHover: '#4E31B6',      // Purple 6 (hover/focused)
-    primaryOutline: '#8164E9',    // Purple 4 (for outline states)
-    primaryFocused: '#A08BEF',    // Purple 3 (focused for outline)
+    // ============ Primary Brand ============
+    primary: '#5B4DFF',           // Electric Indigo - main CTA
+    primaryLight: '#7B70FF',      // Lighter variant for hover/pressed
+    primaryDark: '#4338CA',       // Darker variant
+    primarySoft: '#EEF0FF',       // Very soft tint for backgrounds
 
-    attention: '#FACC15',         // Yellow 5
-    warning: '#F59E0B',           // Orange 5
-    error: '#EF4444',             // Red 5
-    success: '#22C55E',           // Green 6
-    info: '#3B82F6',              // Blue Shades 5
+    // ============ Semantic ============
+    success: '#10B981',           // Emerald - positive returns
+    successSoft: '#ECFDF5',       // Light green background
+    error: '#EF4444',             // Red - losses, errors
+    errorSoft: '#FEF2F2',         // Light red background
+    warning: '#F59E0B',           // Amber - hold signals, caution
+    warningSoft: '#FFFBEB',       // Light amber background
+    info: '#3B82F6',              // Blue - informational
 
     // ============ Background ============
-    background: '#1F1F21',        // Blue Shades 2 (dark bg)
-    surface: '#2E2E30',           // Blue Shades 5 (surfaces)
-    surfacePrimary: '#613DE4',    // Purple 5 (primary surfaces)
+    background: '#FAFAF9',        // Warm off-white
+    surface: '#FFFFFF',           // Pure white cards
+    surfaceSecondary: '#F5F3F0',  // Warm grey for secondary surfaces
+    elevated: '#FFFFFF',          // Elevated cards (with shadow)
 
     // ============ Text ============
-    onPrimary: '#FFFFFF',         // Text on primary (white on purple)
-    textPrimary: '#111112',       // Black Shades 10 (primary body - for light backgrounds)
-    textBody: '#ECECEE',          // Light text for dark backgrounds
-    textSecondary: '#A1A1AA',     // Blue Shades 6 (secondary body)
-    textMuted: '#67676D',         // Muted text
+    textPrimary: '#1C1917',       // Near black - headings, values
+    textBody: '#292524',          // Dark warm grey - body text
+    textSecondary: '#78716C',     // Warm grey - subtitles, captions
+    textMuted: '#A8A29E',         // Light warm grey - placeholders
+    textOnPrimary: '#FFFFFF',     // White text on primary buttons
 
     // ============ Border & Divider ============
-    border: '#4B4B4F',            // Blue Shades 6
-    divider: '#3C3C40',           // Subtle divider
+    border: '#E7E5E4',            // Warm light border
+    divider: '#F5F3F0',           // Subtle divider
+    borderFocus: '#5B4DFF',       // Focus state border (primary)
 
-    // ============ Neutral Colors ============
-    white: '#FFFFFF',
-    black: '#111112',
-
-    // Neutral Scale (0 to 10)
-    neutral0: '#FFFFFF',
-    neutral05: '#F6F6F7',
-    neutral1: '#ECECEE',
-    neutral15: '#E3E3E6',
-    neutral2: '#D9D9DD',
-    neutral3: '#C7C7CC',
-    neutral4: '#B4B4BB',
-    neutral5: '#A1A1AA',
-    neutral6: '#67676D',
-    neutral7: '#4B4B4F',
-    neutral8: '#3C3C40',
-    neutral85: '#2E2E30',
-    neutral9: '#1F1F21',
-    neutral95: '#111112',
-
-    // ============ Purple Scale ============
-    purple05: '#EFEDF7',
-    purple1: '#DFD8FA',
-    purple15: '#D0C5F7',
-    purple2: '#A08BEF',
-    purple3: '#8164E9',
-    purple4: '#613DE4',
-    purple5: '#4E31B6',
-    purple6: '#3A2589',
-    purple7: '#271858',
-    purple8: '#1D1244',
+    // ============ Neutral Warm Scale ============
+    warm50: '#FAFAF9',
+    warm100: '#F5F5F4',
+    warm200: '#E7E5E4',
+    warm300: '#D6D3D1',
+    warm400: '#A8A29E',
+    warm500: '#78716C',
+    warm600: '#57534E',
+    warm700: '#44403C',
+    warm800: '#292524',
+    warm900: '#1C1917',
 
     // ============ Utility ============
-    overlay: 'rgba(0, 0, 0, 0.5)',
+    white: '#FFFFFF',
+    black: '#1C1917',
+    overlay: 'rgba(28, 25, 23, 0.4)',
     transparent: 'transparent',
+    shadow: '#1C1917',            // Shadow color (low opacity)
 } as const;
 
-// Semantic color aliases for easier usage
+// Semantic aliases
 export const SemanticColors = {
-    // Backgrounds
     screenBackground: Colors.background,
     cardBackground: Colors.surface,
-
-    // Interactive
     buttonPrimary: Colors.primary,
-    buttonPrimaryPressed: Colors.primaryHover,
-    buttonSecondary: Colors.surface,
-
-    // Status
+    buttonPrimaryPressed: Colors.primaryDark,
     successText: Colors.success,
     errorText: Colors.error,
     warningText: Colors.warning,
-
-    // Content
-    headingText: Colors.textBody,
+    headingText: Colors.textPrimary,
     bodyText: Colors.textBody,
     captionText: Colors.textSecondary,
     placeholderText: Colors.textMuted,
-
-    // Borders
     inputBorder: Colors.border,
-    cardBorder: Colors.divider,
+    cardBorder: Colors.border,
 } as const;

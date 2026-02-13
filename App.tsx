@@ -1,136 +1,288 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, SafeAreaView, ScrollView, ActivityIndicator } from 'react-native';
-import { SplashScreen } from './src/features/auth/screens';
-import { Colors, Spacing, BorderRadius, FontSize, FontFamily } from './src/shared/constants';
+import { useState, useRef, useCallback, useEffect } from 'react';
+import {
+  StyleSheet,
+  View,
+  ActivityIndicator,
+  Alert,
+  Animated,
+  Dimensions,
+} from 'react-native';
+import {
+  SplashScreen,
+  OnboardingScreen,
+  SignUpScreen,
+  LoginScreen,
+  ForgotPasswordScreen,
+  OTPVerificationScreen,
+} from './src/features/auth/screens';
+import { HomeScreen } from './src/features/home/screens/HomeScreen';
+import { authService } from './src/features/auth/services/authService';
+import { Colors } from './src/shared/constants';
 import { useFonts } from './src/shared/hooks';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // Loading screen while fonts load
 function LoadingScreen() {
   return (
-    <View style={{ flex: 1, backgroundColor: '#613DE4', justifyContent: 'center', alignItems: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: Colors.primary, justifyContent: 'center', alignItems: 'center' }}>
       <ActivityIndicator size="large" color="#FFFFFF" />
     </View>
   );
 }
 
-// Main landing screen (shown after splash)
-function LandingScreen() {
-  return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="light" />
-
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.logo}>BayesVest</Text>
-        <Text style={styles.tagline}>AI-Powered Investment Insights</Text>
-      </View>
-
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Hero Section */}
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>Your Portfolio,{'\n'}Smarter.</Text>
-          <Text style={styles.heroSubtitle}>
-            Track your investments and get personalized AI recommendations based on Bayesian analysis.
-          </Text>
-        </View>
-
-        {/* Quick Stats Preview */}
-        <View style={styles.statsContainer}>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>$0.00</Text>
-            <Text style={styles.statLabel}>Total Value</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={[styles.statValue, styles.positive]}>+0.00%</Text>
-            <Text style={styles.statLabel}>Today</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>--</Text>
-            <Text style={styles.statLabel}>Health Score</Text>
-          </View>
-        </View>
-
-        {/* Feature Cards */}
-        <Text style={styles.sectionTitle}>Features</Text>
-
-        <View style={styles.featureCard}>
-          <Text style={styles.featureIcon}>📊</Text>
-          <View style={styles.featureContent}>
-            <Text style={styles.featureTitle}>Portfolio Tracking</Text>
-            <Text style={styles.featureDesc}>Track multiple portfolios with real-time valuations</Text>
-          </View>
-        </View>
-
-        <View style={styles.featureCard}>
-          <Text style={styles.featureIcon}>🤖</Text>
-          <View style={styles.featureContent}>
-            <Text style={styles.featureTitle}>AI Predictions</Text>
-            <Text style={styles.featureDesc}>Bayesian confidence-rated buy/hold/sell signals</Text>
-          </View>
-        </View>
-
-        <View style={styles.featureCard}>
-          <Text style={styles.featureIcon}>⚖️</Text>
-          <View style={styles.featureContent}>
-            <Text style={styles.featureTitle}>Rebalancing</Text>
-            <Text style={styles.featureDesc}>Smart suggestions based on your risk profile</Text>
-          </View>
-        </View>
-
-        <View style={styles.featureCard}>
-          <Text style={styles.featureIcon}>🔔</Text>
-          <View style={styles.featureContent}>
-            <Text style={styles.featureTitle}>Alerts</Text>
-            <Text style={styles.featureDesc}>Get notified when predictions change</Text>
-          </View>
-        </View>
-
-        {/* CTA Buttons */}
-        <TouchableOpacity style={styles.primaryButton}>
-          <Text style={styles.primaryButtonText}>Get Started</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.secondaryButton}>
-          <Text style={styles.secondaryButtonText}>I have an account</Text>
-        </TouchableOpacity>
-
-        {/* Footer */}
-        <Text style={styles.footer}>
-          Powered by Bayesian ML • Not financial advice
-        </Text>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
+type AppScreen = 'splash' | 'onboarding' | 'signup' | 'login' | 'forgotPassword' | 'otp' | 'home';
+type OTPPurpose = 'emailVerification' | 'passwordReset';
 
 export default function App() {
   const { isReady: fontsLoaded } = useFonts();
-  const [showSplash, setShowSplash] = useState(true);
+  const [currentScreen, setCurrentScreen] = useState<AppScreen>('splash');
+  const [userEmail, setUserEmail] = useState('');
+  const [userName, setUserName] = useState('');
+  const [otpPurpose, setOtpPurpose] = useState<OTPPurpose>('emailVerification');
+  const [loading, setLoading] = useState(false);
 
-  // Show loading screen while fonts are loading
+  // Animation
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+
+  const navigateTo = useCallback((screen: AppScreen) => {
+    // Slide out current screen
+    Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: -SCREEN_WIDTH * 0.3,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      // Switch screen
+      setCurrentScreen(screen);
+
+      // Reset position to right side
+      slideAnim.setValue(SCREEN_WIDTH * 0.3);
+      fadeAnim.setValue(0);
+
+      // Slide in new screen
+      Animated.parallel([
+        Animated.spring(slideAnim, {
+          toValue: 0,
+          tension: 80,
+          friction: 12,
+          useNativeDriver: true,
+        }),
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    });
+  }, [slideAnim, fadeAnim]);
+
   if (!fontsLoaded) {
     return <LoadingScreen />;
   }
 
-  if (showSplash) {
-    return (
-      <TouchableOpacity
-        style={{ flex: 1 }}
-        activeOpacity={1}
-        onPress={() => setShowSplash(false)}
-      >
-        <SplashScreen />
-        <View style={{ position: 'absolute', bottom: 50, left: 0, right: 0, alignItems: 'center' }}>
-          <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14, fontFamily: FontFamily.regular }}>
-            Tap anywhere to continue
-          </Text>
-        </View>
-      </TouchableOpacity>
-    );
+  // ── Splash (no animation) ──
+  if (currentScreen === 'splash') {
+    return <SplashScreen onFinish={() => navigateTo('onboarding')} />;
   }
 
-  return <LandingScreen />;
+  // ── Onboarding (no animation wrapper) ──
+  if (currentScreen === 'onboarding') {
+    return <OnboardingScreen onComplete={() => navigateTo('signup')} />;
+  }
+
+  // ── Render the animated auth/home screens ──
+  const renderScreen = () => {
+    switch (currentScreen) {
+      case 'signup':
+        return (
+          <SignUpScreen
+            onSignUp={async (data) => {
+              setLoading(true);
+              try {
+                await authService.register({
+                  username: data.fullName,
+                  email: data.email,
+                  password: data.password,
+                });
+                setUserEmail(data.email);
+                setUserName(data.fullName);
+                setOtpPurpose('emailVerification');
+                navigateTo('otp');
+              } catch (error: any) {
+                console.error('=== SIGN UP ERROR ===');
+                console.error('Status:', error?.response?.status);
+                console.error('Data:', JSON.stringify(error?.response?.data, null, 2));
+
+                let msg = 'Registration failed. Please try again.';
+                if (error?.response?.data?.error) {
+                  const err = error.response.data.error;
+                  msg = Array.isArray(err) ? err.join(', ') : String(err);
+                } else if (error?.response?.data?.message) {
+                  msg = error.response.data.message;
+                } else if (error?.message?.includes('Network Error')) {
+                  msg = 'Cannot reach server. Check your network and API URL.';
+                }
+                Alert.alert('Sign Up Failed', msg);
+              } finally {
+                setLoading(false);
+              }
+            }}
+            onGoToLogin={() => navigateTo('login')}
+            loading={loading}
+          />
+        );
+
+      case 'login':
+        return (
+          <LoginScreen
+            onLogin={async (data) => {
+              setLoading(true);
+              try {
+                const result = await authService.login(data);
+                if (result.user?.username) {
+                  setUserName(result.user.username);
+                }
+                navigateTo('home');
+              } catch (error: any) {
+                const statusCode = error?.response?.status;
+                const msg = error?.response?.data?.error
+                  || error?.response?.data?.message
+                  || 'Login failed. Please try again.';
+
+                if (statusCode === 403) {
+                  setUserEmail(data.email);
+                  setOtpPurpose('emailVerification');
+                  Alert.alert('Email Not Verified', 'Please verify your email first.', [
+                    { text: 'Verify Now', onPress: () => navigateTo('otp') },
+                  ]);
+                } else {
+                  Alert.alert('Login Failed', msg);
+                }
+              } finally {
+                setLoading(false);
+              }
+            }}
+            onGoToSignUp={() => navigateTo('signup')}
+            onForgotPassword={() => navigateTo('forgotPassword')}
+            loading={loading}
+          />
+        );
+
+      case 'forgotPassword':
+        return (
+          <ForgotPasswordScreen
+            onSubmit={async (email) => {
+              setLoading(true);
+              try {
+                await authService.forgotPassword(email);
+                setUserEmail(email);
+                setOtpPurpose('passwordReset');
+                navigateTo('otp');
+              } catch (error: any) {
+                const msg = error?.response?.data?.error || 'Something went wrong. Please try again.';
+                Alert.alert('Error', msg);
+              } finally {
+                setLoading(false);
+              }
+            }}
+            onGoBack={() => navigateTo('login')}
+            loading={loading}
+          />
+        );
+
+      case 'otp':
+        return (
+          <OTPVerificationScreen
+            email={userEmail}
+            onVerify={async (otp) => {
+              setLoading(true);
+              try {
+                if (otpPurpose === 'emailVerification') {
+                  await authService.verifyEmail(userEmail, otp);
+                  Alert.alert(
+                    '🎉 Email Verified!',
+                    'Your account is all set. Please log in to continue.',
+                    [{ text: 'Log In', onPress: () => navigateTo('login') }]
+                  );
+                } else {
+                  await authService.resetPassword(userEmail, otp, '');
+                  Alert.alert(
+                    'Password Reset',
+                    'Your password has been reset. Please log in.',
+                    [{ text: 'Log In', onPress: () => navigateTo('login') }]
+                  );
+                }
+              } catch (error: any) {
+                const msg = error?.response?.data?.error || 'Invalid or expired code. Please try again.';
+                Alert.alert('Verification Failed', msg);
+              } finally {
+                setLoading(false);
+              }
+            }}
+            onResend={async () => {
+              try {
+                if (otpPurpose === 'emailVerification') {
+                  await authService.resendOTP(userEmail);
+                } else {
+                  await authService.forgotPassword(userEmail);
+                }
+                Alert.alert('Code Sent', 'A new code has been sent to your email.');
+              } catch (error: any) {
+                Alert.alert('Error', 'Could not resend code. Please try again.');
+              }
+            }}
+            onGoBack={() => {
+              if (otpPurpose === 'emailVerification') {
+                navigateTo('signup');
+              } else {
+                navigateTo('forgotPassword');
+              }
+            }}
+          />
+        );
+
+      case 'home':
+        return (
+          <HomeScreen
+            userName={userName}
+            onLogout={async () => {
+              await authService.logout();
+              setUserName('');
+              navigateTo('login');
+            }}
+          />
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <StatusBar style={currentScreen === 'home' ? 'dark' : 'dark'} />
+      <Animated.View
+        style={[
+          styles.screenWrapper,
+          {
+            transform: [{ translateX: slideAnim }],
+            opacity: fadeAnim,
+          },
+        ]}
+      >
+        {renderScreen()}
+      </Animated.View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -138,134 +290,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  header: {
-    paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
-  logo: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xxl,
-    color: Colors.primary,
-    letterSpacing: 1,
-  },
-  tagline: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: Colors.textSecondary,
-    marginTop: Spacing.xs,
-  },
-  content: {
+  screenWrapper: {
     flex: 1,
-    paddingHorizontal: Spacing.xl,
-  },
-  hero: {
-    marginTop: Spacing.xl,
-    marginBottom: Spacing.xxl,
-  },
-  heroTitle: {
-    fontFamily: FontFamily.extraBold,
-    fontSize: 36,
-    color: Colors.textBody,
-    lineHeight: 44,
-  },
-  heroSubtitle: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.base,
-    color: Colors.textSecondary,
-    marginTop: Spacing.md,
-    lineHeight: 24,
-  },
-  statsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.xxl,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: Colors.surface,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.base,
-    marginHorizontal: Spacing.xs,
-    alignItems: 'center',
-  },
-  statValue: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.lg,
-    color: Colors.textBody,
-  },
-  statLabel: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.xs,
-    color: Colors.textMuted,
-    marginTop: Spacing.xs,
-  },
-  positive: {
-    color: Colors.success,
-  },
-  sectionTitle: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: FontSize.lg,
-    color: Colors.textBody,
-    marginBottom: Spacing.base,
-  },
-  featureCard: {
-    flexDirection: 'row',
-    backgroundColor: Colors.surface,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.base,
-    marginBottom: Spacing.md,
-    alignItems: 'center',
-  },
-  featureIcon: {
-    fontSize: 28,
-    marginRight: Spacing.base,
-  },
-  featureContent: {
-    flex: 1,
-  },
-  featureTitle: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: FontSize.base,
-    color: Colors.textBody,
-  },
-  featureDesc: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: Colors.textSecondary,
-    marginTop: Spacing.xs,
-  },
-  primaryButton: {
-    backgroundColor: Colors.primary,
-    borderRadius: BorderRadius.lg,
-    paddingVertical: Spacing.base,
-    alignItems: 'center',
-    marginTop: Spacing.xl,
-  },
-  primaryButtonText: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: FontSize.base,
-    color: Colors.black,
-  },
-  secondaryButton: {
-    borderRadius: BorderRadius.lg,
-    paddingVertical: Spacing.base,
-    alignItems: 'center',
-    marginTop: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  secondaryButtonText: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: FontSize.base,
-    color: Colors.textBody,
-  },
-  footer: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.xs,
-    color: Colors.textMuted,
-    textAlign: 'center',
-    marginTop: Spacing.xxl,
-    marginBottom: Spacing.xxl,
   },
 });
