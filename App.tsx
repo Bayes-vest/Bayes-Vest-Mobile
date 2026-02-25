@@ -18,6 +18,7 @@ import {
 } from './src/features/auth/screens';
 import { HomeScreen } from './src/features/home/screens/HomeScreen';
 import { authService } from './src/features/auth/services/authService';
+import { storage } from './src/shared/services/storage';
 import { Colors } from './src/shared/constants';
 import { useFonts } from './src/shared/hooks';
 
@@ -85,13 +86,29 @@ export default function App() {
     });
   }, [slideAnim, fadeAnim]);
 
+  // Check for existing auth session when splash finishes
+  const handleSplashFinish = useCallback(async () => {
+    try {
+      const token = await storage.getToken();
+      const user = await storage.getUser<{ username: string }>();
+      if (token && user) {
+        setUserName(user.username || '');
+        navigateTo('home');
+      } else {
+        navigateTo('onboarding');
+      }
+    } catch {
+      navigateTo('onboarding');
+    }
+  }, [navigateTo]);
+
   if (!fontsLoaded) {
     return <LoadingScreen />;
   }
 
   // ── Splash (no animation) ──
   if (currentScreen === 'splash') {
-    return <SplashScreen onFinish={() => navigateTo('onboarding')} />;
+    return <SplashScreen onFinish={handleSplashFinish} />;
   }
 
   // ── Onboarding (no animation wrapper) ──
