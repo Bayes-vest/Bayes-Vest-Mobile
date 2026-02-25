@@ -1,9 +1,6 @@
 // Shared UI components barrel export
-
-// Components will be added here:
-// - Button
-// - Card
-// - Input
-// - Loading
-// - Header
-// - etc.
+export { BottomNavBar } from './BottomNavBar';
+export type { TabName } from './BottomNavBar';
+export { PortfolioChart } from './PortfolioChart';
+export { RecommendationCard } from './RecommendationCard';
+export type { Recommendation } from './RecommendationCard';

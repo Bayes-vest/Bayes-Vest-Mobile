@@ -12,6 +12,7 @@ import {
     SafeAreaView,
 } from 'react-native';
 import { Colors, FontFamily, FontSize, Spacing } from '../../../shared/constants';
+import { analytics } from '../../../shared/services/analytics';
 
 const { width } = Dimensions.get('window');
 
@@ -98,6 +99,12 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
     const flatListRef = useRef<FlatList>(null);
     const scrollX = useRef(new Animated.Value(0)).current;
 
+    // Log onboarding started on mount
+    React.useEffect(() => {
+        analytics.onboardingStarted();
+        analytics.screenView('OnboardingScreen');
+    }, []);
+
     const isLastSlide = currentIndex === TOTAL_SLIDES - 1;
 
     const handleNext = useCallback(() => {
@@ -112,8 +119,9 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
     }, [currentIndex, isLastSlide, onComplete]);
 
     const handleSkip = useCallback(() => {
+        analytics.onboardingSkipped(currentIndex);
         onComplete();
-    }, [onComplete]);
+    }, [onComplete, currentIndex]);
 
     const onScroll = Animated.event(
         [{ nativeEvent: { contentOffset: { x: scrollX } } }],
@@ -123,6 +131,7 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
     const onMomentumScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
         const index = Math.round(e.nativeEvent.contentOffset.x / width);
         setCurrentIndex(index);
+        analytics.onboardingSlideViewed(index, TOTAL_SLIDES);
     };
 
     // Progress fills across all slides
@@ -258,7 +267,7 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
             <View style={styles.bottomButtons}>
                 {isLastSlide ? (
                     <>
-                        <TouchableOpacity style={styles.continueButton} onPress={() => onComplete()} activeOpacity={0.85}>
+                        <TouchableOpacity style={styles.continueButton} onPress={() => { analytics.onboardingCompleted(); onComplete(); }} activeOpacity={0.85}>
                             <Text style={styles.continueButtonText}>Create Account</Text>
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.loginLink} onPress={() => onComplete()} activeOpacity={0.7}>

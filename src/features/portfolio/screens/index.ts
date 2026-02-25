@@ -1,2 +1,3 @@
-// Portfolio screens placeholder
-// Will contain: DashboardScreen, PortfolioDetailsScreen, AddHoldingScreen, LogTradeScreen
+// Portfolio screens
+export { PortfolioListScreen } from './PortfolioListScreen';
+export { PortfolioDetailScreen } from './PortfolioDetailScreen';

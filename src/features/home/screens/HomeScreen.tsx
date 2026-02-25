@@ -10,15 +10,70 @@ import {
     Dimensions,
 } from 'react-native';
 import { Colors, FontFamily } from '../../../shared/constants';
+import { analytics } from '../../../shared/services/analytics';
+import { PortfolioChart } from '../../../shared/components/PortfolioChart';
+import { RecommendationCard, Recommendation } from '../../../shared/components/RecommendationCard';
 
 const { width } = Dimensions.get('window');
+
+// Sample chart data (represents portfolio growth over time)
+const SAMPLE_CHART_DATA = [
+    10, 12, 11, 15, 14, 18, 17, 22, 21, 25,
+    28, 26, 30, 32, 35, 33, 38, 40, 42, 45,
+    43, 48, 50, 52, 55, 58, 60, 65, 68, 72,
+];
+
+// Sample recommendations from ML service
+const SAMPLE_RECOMMENDATIONS: Recommendation[] = [
+    {
+        symbol: 'AAPL',
+        name: 'Apple Inc.',
+        action: 'buy',
+        confidence: 87,
+        currentPrice: 178.50,
+        changePercent: 2.34,
+    },
+    {
+        symbol: 'DANGCEM',
+        name: 'Dangote Cement',
+        action: 'buy',
+        confidence: 82,
+        currentPrice: 290.00,
+        changePercent: 1.56,
+    },
+    {
+        symbol: 'TSLA',
+        name: 'Tesla Inc.',
+        action: 'hold',
+        confidence: 72,
+        currentPrice: 248.90,
+        changePercent: -1.12,
+    },
+    {
+        symbol: 'GTCO',
+        name: 'GT Bank',
+        action: 'buy',
+        confidence: 79,
+        currentPrice: 42.50,
+        changePercent: 3.20,
+    },
+    {
+        symbol: 'META',
+        name: 'Meta Platforms',
+        action: 'sell',
+        confidence: 65,
+        currentPrice: 480.20,
+        changePercent: -2.45,
+    },
+];
 
 interface HomeScreenProps {
     userName?: string;
     onLogout: () => void;
+    onNavigateToPortfolio?: () => void;
 }
 
-export function HomeScreen({ userName = 'Investor', onLogout }: HomeScreenProps) {
+export function HomeScreen({ userName = 'Investor', onLogout, onNavigateToPortfolio }: HomeScreenProps) {
     const [greeting, setGreeting] = useState('Good morning');
 
     useEffect(() => {
@@ -26,6 +81,7 @@ export function HomeScreen({ userName = 'Investor', onLogout }: HomeScreenProps)
         if (hour < 12) setGreeting('Good morning');
         else if (hour < 17) setGreeting('Good afternoon');
         else setGreeting('Good evening');
+        analytics.screenView('HomeScreen', { userName: firstName });
     }, []);
 
     const firstName = userName.split(' ')[0];
@@ -50,58 +106,69 @@ export function HomeScreen({ userName = 'Investor', onLogout }: HomeScreenProps)
                     </TouchableOpacity>
                 </View>
 
-                {/* Portfolio Card */}
+                {/* ═══ Big Portfolio Card (Cowrywise-style) ═══ */}
                 <View style={styles.portfolioCard}>
-                    <View style={styles.portfolioHeader}>
-                        <Text style={styles.portfolioLabel}>Total Portfolio Value</Text>
+                    <View style={styles.portfolioTopRow}>
+                        <View>
+                            <Text style={styles.portfolioLabel}>Portfolio Value</Text>
+                            <Text style={styles.portfolioValue}>₦120,000,000</Text>
+                        </View>
                         <View style={styles.changeBadge}>
-                            <Text style={styles.changeText}>+0.00%</Text>
+                            <Text style={styles.changeText}>▲ +12.4%</Text>
                         </View>
                     </View>
-                    <Text style={styles.portfolioValue}>₦0.00</Text>
-                    <Text style={styles.portfolioSubtext}>Start investing to see your gains</Text>
 
-                    <View style={styles.portfolioActions}>
-                        <TouchableOpacity style={styles.actionButton}>
-                            <Text style={styles.actionIcon}>💰</Text>
-                            <Text style={styles.actionLabel}>Deposit</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionButton}>
-                            <Text style={styles.actionIcon}>📊</Text>
-                            <Text style={styles.actionLabel}>Invest</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionButton}>
-                            <Text style={styles.actionIcon}>🔄</Text>
-                            <Text style={styles.actionLabel}>Transfer</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionButton}>
-                            <Text style={styles.actionIcon}>📈</Text>
-                            <Text style={styles.actionLabel}>Predict</Text>
+                    {/* Sparkline Chart */}
+                    <View style={styles.chartContainer}>
+                        <PortfolioChart
+                            data={SAMPLE_CHART_DATA}
+                            width={width - 48}
+                            height={140}
+                            lineColor="rgba(255, 255, 255, 0.9)"
+                            gradientColor="rgba(255, 255, 255, 0.15)"
+                        />
+                    </View>
+
+                    {/* Bottom row */}
+                    <View style={styles.portfolioBottomRow}>
+                        <View style={styles.returnBadge}>
+                            <Text style={styles.returnText}>₦47,120 return in Feb ▲</Text>
+                        </View>
+                        <TouchableOpacity
+                            onPress={onNavigateToPortfolio}
+                            activeOpacity={0.7}
+                        >
+                            <Text style={styles.portfolioLink}>Portfolio →</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
 
-                {/* Watchlist Section */}
+                {/* ═══ Recommendations Section ═══ */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>Watchlist</Text>
+                        <Text style={styles.sectionTitle}>Recommendations</Text>
                         <TouchableOpacity>
                             <Text style={styles.seeAll}>See All →</Text>
                         </TouchableOpacity>
                     </View>
-                    <View style={styles.emptyCard}>
-                        <Text style={styles.emptyIcon}>👀</Text>
-                        <Text style={styles.emptyTitle}>No stocks watched yet</Text>
-                        <Text style={styles.emptySubtext}>
-                            Add stocks to your watchlist to track their performance
-                        </Text>
-                        <TouchableOpacity style={styles.emptyButton}>
-                            <Text style={styles.emptyButtonText}>+ Add Stock</Text>
-                        </TouchableOpacity>
-                    </View>
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.recommendationsRow}
+                    >
+                        {SAMPLE_RECOMMENDATIONS.map((rec) => (
+                            <RecommendationCard
+                                key={rec.symbol}
+                                item={rec}
+                                onPress={(symbol) =>
+                                    analytics.predictionViewed(symbol)
+                                }
+                            />
+                        ))}
+                    </ScrollView>
                 </View>
 
-                {/* Market Movers */}
+                {/* ═══ Market Movers ═══ */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeader}>
                         <Text style={styles.sectionTitle}>Market Movers</Text>
@@ -133,7 +200,7 @@ export function HomeScreen({ userName = 'Investor', onLogout }: HomeScreenProps)
                     </View>
                 </View>
 
-                {/* AI Insights */}
+                {/* ═══ AI Insights ═══ */}
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>AI Insights</Text>
                     <View style={styles.insightCard}>
@@ -150,11 +217,15 @@ export function HomeScreen({ userName = 'Investor', onLogout }: HomeScreenProps)
                 </View>
 
                 {/* Logout */}
-                <TouchableOpacity style={styles.logoutButton} onPress={onLogout} activeOpacity={0.7}>
+                <TouchableOpacity
+                    style={styles.logoutButton}
+                    onPress={() => { analytics.buttonTapped('logout', 'HomeScreen'); onLogout(); }}
+                    activeOpacity={0.7}
+                >
                     <Text style={styles.logoutText}>Log Out</Text>
                 </TouchableOpacity>
 
-                <View style={{ height: 40 }} />
+                <View style={{ height: 20 }} />
             </ScrollView>
         </SafeAreaView>
     );
@@ -168,6 +239,7 @@ const styles = StyleSheet.create({
     scrollContent: {
         paddingHorizontal: 20,
         paddingTop: 16,
+        paddingBottom: 8,
     },
 
     // Header
@@ -175,7 +247,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginBottom: 24,
+        marginBottom: 20,
     },
     greeting: {
         fontFamily: FontFamily.body,
@@ -202,75 +274,77 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
     },
 
-    // Portfolio Card
+    // ═══ Big Portfolio Card ═══
     portfolioCard: {
-        backgroundColor: Colors.surface,
+        backgroundColor: Colors.primary,
         borderRadius: 20,
         padding: 24,
         marginBottom: 28,
-        shadowColor: Colors.shadow,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 12,
-        elevation: 3,
-        borderWidth: 1,
-        borderColor: Colors.border,
+        shadowColor: Colors.primary,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.3,
+        shadowRadius: 16,
+        elevation: 8,
     },
-    portfolioHeader: {
+    portfolioTopRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 8,
+        alignItems: 'flex-start',
+        marginBottom: 4,
     },
     portfolioLabel: {
         fontFamily: FontFamily.body,
         fontSize: 13,
-        color: Colors.textSecondary,
+        color: 'rgba(255, 255, 255, 0.7)',
         letterSpacing: 0.3,
+        marginBottom: 4,
+    },
+    portfolioValue: {
+        fontFamily: FontFamily.headingExtraBold,
+        fontSize: 32,
+        color: '#FFFFFF',
+        letterSpacing: -1,
     },
     changeBadge: {
-        backgroundColor: Colors.successSoft,
+        backgroundColor: 'rgba(255, 255, 255, 0.2)',
         paddingHorizontal: 10,
-        paddingVertical: 4,
+        paddingVertical: 5,
         borderRadius: 20,
     },
     changeText: {
         fontFamily: FontFamily.headingSemiBold,
         fontSize: 12,
-        color: Colors.success,
+        color: '#FFFFFF',
     },
-    portfolioValue: {
-        fontFamily: FontFamily.heading,
-        fontSize: 36,
-        color: Colors.textPrimary,
-        marginBottom: 4,
-        letterSpacing: -1,
+    chartContainer: {
+        marginHorizontal: -12,
+        marginTop: 8,
+        marginBottom: 8,
     },
-    portfolioSubtext: {
-        fontFamily: FontFamily.body,
-        fontSize: 13,
-        color: Colors.textMuted,
-        marginBottom: 20,
-    },
-    portfolioActions: {
+    portfolioBottomRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-    },
-    actionButton: {
         alignItems: 'center',
-        flex: 1,
+        marginTop: 4,
     },
-    actionIcon: {
-        fontSize: 24,
-        marginBottom: 6,
+    returnBadge: {
+        backgroundColor: 'rgba(255, 255, 255, 0.15)',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 20,
     },
-    actionLabel: {
+    returnText: {
         fontFamily: FontFamily.bodyMedium,
         fontSize: 12,
-        color: Colors.textBody,
+        color: 'rgba(255, 255, 255, 0.9)',
+    },
+    portfolioLink: {
+        fontFamily: FontFamily.headingSemiBold,
+        fontSize: 14,
+        color: '#FFFFFF',
     },
 
-    // Sections
+    // ═══ Sections ═══
     section: {
         marginBottom: 28,
     },
@@ -290,47 +364,11 @@ const styles = StyleSheet.create({
         fontSize: 13,
         color: Colors.primary,
     },
-
-    // Empty State
-    emptyCard: {
-        backgroundColor: Colors.surface,
-        borderRadius: 16,
-        padding: 28,
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: Colors.border,
-    },
-    emptyIcon: {
-        fontSize: 36,
-        marginBottom: 12,
-    },
-    emptyTitle: {
-        fontFamily: FontFamily.headingSemiBold,
-        fontSize: 15,
-        color: Colors.textPrimary,
-        marginBottom: 6,
-    },
-    emptySubtext: {
-        fontFamily: FontFamily.body,
-        fontSize: 13,
-        color: Colors.textSecondary,
-        textAlign: 'center',
-        lineHeight: 20,
-        marginBottom: 16,
-    },
-    emptyButton: {
-        backgroundColor: Colors.primarySoft,
-        paddingHorizontal: 20,
-        paddingVertical: 10,
-        borderRadius: 50,
-    },
-    emptyButtonText: {
-        fontFamily: FontFamily.headingSemiBold,
-        fontSize: 13,
-        color: Colors.primary,
+    recommendationsRow: {
+        paddingRight: 20,
     },
 
-    // Market Movers
+    // ═══ Market Movers ═══
     moverRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
@@ -387,7 +425,7 @@ const styles = StyleSheet.create({
         color: Colors.error,
     },
 
-    // Insight Card
+    // ═══ Insight Card ═══
     insightCard: {
         backgroundColor: Colors.surface,
         borderRadius: 16,
@@ -423,7 +461,7 @@ const styles = StyleSheet.create({
         lineHeight: 18,
     },
 
-    // Logout
+    // ═══ Logout ═══
     logoutButton: {
         alignItems: 'center',
         paddingVertical: 14,

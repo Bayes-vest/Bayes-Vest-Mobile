@@ -17,8 +17,12 @@ import {
   OTPVerificationScreen,
 } from './src/features/auth/screens';
 import { HomeScreen } from './src/features/home/screens/HomeScreen';
+import { PortfolioListScreen } from './src/features/portfolio/screens/PortfolioListScreen';
+import { PortfolioDetailScreen } from './src/features/portfolio/screens/PortfolioDetailScreen';
 import { authService } from './src/features/auth/services/authService';
 import { storage } from './src/shared/services/storage';
+import { analytics } from './src/shared/services/analytics';
+import { BottomNavBar, TabName } from './src/shared/components/BottomNavBar';
 import { Colors } from './src/shared/constants';
 import { useFonts } from './src/shared/hooks';
 
@@ -33,8 +37,19 @@ function LoadingScreen() {
   );
 }
 
-type AppScreen = 'splash' | 'onboarding' | 'signup' | 'login' | 'forgotPassword' | 'otp' | 'home';
+type AppScreen = 'splash' | 'onboarding' | 'signup' | 'login' | 'forgotPassword' | 'otp' | 'home' | 'portfolio' | 'portfolioDetail' | 'insights' | 'profile';
 type OTPPurpose = 'emailVerification' | 'passwordReset';
+
+// Screens that show the bottom nav bar
+const TABBED_SCREENS: AppScreen[] = ['home', 'portfolio', 'portfolioDetail', 'insights', 'profile'];
+
+// Map screen to active tab
+function getActiveTab(screen: AppScreen): TabName {
+  if (screen === 'portfolio' || screen === 'portfolioDetail') return 'portfolio';
+  if (screen === 'insights') return 'insights';
+  if (screen === 'profile') return 'profile';
+  return 'home';
+}
 
 export default function App() {
   const { isReady: fontsLoaded } = useFonts();
@@ -43,12 +58,14 @@ export default function App() {
   const [userName, setUserName] = useState('');
   const [otpPurpose, setOtpPurpose] = useState<OTPPurpose>('emailVerification');
   const [loading, setLoading] = useState(false);
+  const [selectedPortfolioId, setSelectedPortfolioId] = useState<string>('');
 
   // Animation
   const slideAnim = useRef(new Animated.Value(0)).current;
   const fadeAnim = useRef(new Animated.Value(1)).current;
 
   const navigateTo = useCallback((screen: AppScreen) => {
+    analytics.navigate(currentScreen, screen);
     // Slide out current screen
     Animated.parallel([
       Animated.timing(slideAnim, {
@@ -88,16 +105,19 @@ export default function App() {
 
   // Check for existing auth session when splash finishes
   const handleSplashFinish = useCallback(async () => {
+    analytics.splashScreenFinished();
     try {
       const token = await storage.getToken();
       const user = await storage.getUser<{ username: string }>();
       if (token && user) {
+        analytics.sessionRestored(user.username || 'unknown');
         setUserName(user.username || '');
         navigateTo('home');
       } else {
         navigateTo('onboarding');
       }
     } catch {
+      analytics.errorOccurred('handleSplashFinish', 'Failed to check stored session');
       navigateTo('onboarding');
     }
   }, [navigateTo]);
@@ -123,6 +143,7 @@ export default function App() {
         return (
           <SignUpScreen
             onSignUp={async (data) => {
+              analytics.signUpSubmitted(data.email);
               setLoading(true);
               try {
                 await authService.register({
@@ -130,15 +151,13 @@ export default function App() {
                   email: data.email,
                   password: data.password,
                 });
+                analytics.signUpSuccess(data.email);
                 setUserEmail(data.email);
                 setUserName(data.fullName);
                 setOtpPurpose('emailVerification');
                 navigateTo('otp');
               } catch (error: any) {
-                console.error('=== SIGN UP ERROR ===');
-                console.error('Status:', error?.response?.status);
-                console.error('Data:', JSON.stringify(error?.response?.data, null, 2));
-
+                const statusCode = error?.response?.status;
                 let msg = 'Registration failed. Please try again.';
                 if (error?.response?.data?.error) {
                   const err = error.response.data.error;
@@ -148,6 +167,7 @@ export default function App() {
                 } else if (error?.message?.includes('Network Error')) {
                   msg = 'Cannot reach server. Check your network and API URL.';
                 }
+                analytics.signUpFailed(`${statusCode || 'network'}: ${msg}`);
                 Alert.alert('Sign Up Failed', msg);
               } finally {
                 setLoading(false);
@@ -162,12 +182,14 @@ export default function App() {
         return (
           <LoginScreen
             onLogin={async (data) => {
+              analytics.loginSubmitted(data.email);
               setLoading(true);
               try {
                 const result = await authService.login(data);
                 if (result.user?.username) {
                   setUserName(result.user.username);
                 }
+                analytics.loginSuccess(data.email);
                 navigateTo('home');
               } catch (error: any) {
                 const statusCode = error?.response?.status;
@@ -175,6 +197,7 @@ export default function App() {
                   || error?.response?.data?.message
                   || 'Login failed. Please try again.';
 
+                analytics.loginFailed(`${statusCode || 'network'}: ${msg}`);
                 if (statusCode === 403) {
                   setUserEmail(data.email);
                   setOtpPurpose('emailVerification');
@@ -198,6 +221,7 @@ export default function App() {
         return (
           <ForgotPasswordScreen
             onSubmit={async (email) => {
+              analytics.forgotPasswordRequested(email);
               setLoading(true);
               try {
                 await authService.forgotPassword(email);
@@ -206,6 +230,7 @@ export default function App() {
                 navigateTo('otp');
               } catch (error: any) {
                 const msg = error?.response?.data?.error || 'Something went wrong. Please try again.';
+                analytics.forgotPasswordFailed(msg);
                 Alert.alert('Error', msg);
               } finally {
                 setLoading(false);
@@ -225,6 +250,7 @@ export default function App() {
               try {
                 if (otpPurpose === 'emailVerification') {
                   await authService.verifyEmail(userEmail, otp);
+                  analytics.emailVerified(userEmail);
                   Alert.alert(
                     '🎉 Email Verified!',
                     'Your account is all set. Please log in to continue.',
@@ -232,6 +258,7 @@ export default function App() {
                   );
                 } else {
                   await authService.resetPassword(userEmail, otp, '');
+                  analytics.passwordResetSuccess();
                   Alert.alert(
                     'Password Reset',
                     'Your password has been reset. Please log in.',
@@ -240,6 +267,11 @@ export default function App() {
                 }
               } catch (error: any) {
                 const msg = error?.response?.data?.error || 'Invalid or expired code. Please try again.';
+                if (otpPurpose === 'emailVerification') {
+                  analytics.emailVerificationFailed(msg);
+                } else {
+                  analytics.passwordResetFailed(msg);
+                }
                 Alert.alert('Verification Failed', msg);
               } finally {
                 setLoading(false);
@@ -252,8 +284,10 @@ export default function App() {
                 } else {
                   await authService.forgotPassword(userEmail);
                 }
+                analytics.otpResent(userEmail);
                 Alert.alert('Code Sent', 'A new code has been sent to your email.');
               } catch (error: any) {
+                analytics.errorOccurred('otpResend', 'Could not resend code');
                 Alert.alert('Error', 'Could not resend code. Please try again.');
               }
             }}
@@ -273,10 +307,55 @@ export default function App() {
             userName={userName}
             onLogout={async () => {
               await authService.logout();
+              analytics.logoutCompleted();
+              analytics.printSessionSummary();
+              setUserName('');
+              navigateTo('login');
+            }}
+            onNavigateToPortfolio={() => navigateTo('portfolio')}
+          />
+        );
+
+      case 'portfolio':
+        return (
+          <PortfolioListScreen
+            onSelectPortfolio={(id) => {
+              setSelectedPortfolioId(id);
+              navigateTo('portfolioDetail');
+            }}
+            onLogout={async () => {
+              await authService.logout();
+              analytics.logoutCompleted();
               setUserName('');
               navigateTo('login');
             }}
           />
+        );
+
+      case 'portfolioDetail':
+        return (
+          <PortfolioDetailScreen
+            portfolioId={selectedPortfolioId}
+            onGoBack={() => navigateTo('portfolio')}
+          />
+        );
+
+      case 'insights':
+        return (
+          <View style={styles.placeholderScreen}>
+            <Text style={styles.placeholderIcon}>🧠</Text>
+            <Text style={styles.placeholderTitle}>Insights</Text>
+            <Text style={styles.placeholderText}>AI-powered insights coming soon</Text>
+          </View>
+        );
+
+      case 'profile':
+        return (
+          <View style={styles.placeholderScreen}>
+            <Text style={styles.placeholderIcon}>👤</Text>
+            <Text style={styles.placeholderTitle}>Profile</Text>
+            <Text style={styles.placeholderText}>Account settings coming soon</Text>
+          </View>
         );
 
       default:

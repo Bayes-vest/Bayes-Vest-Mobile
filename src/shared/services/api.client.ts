@@ -1,8 +1,9 @@
 // API Client with axios
 
-import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
+import axios, { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 import { API_CONFIG } from './api.config';
 import { storage } from './storage';
+import { analytics } from './analytics';
 
 class ApiClient {
     private client: AxiosInstance;
@@ -20,24 +21,45 @@ class ApiClient {
     }
 
     private setupInterceptors() {
-        // Request interceptor - add auth token
+        // Request interceptor - add auth token + log
         this.client.interceptors.request.use(
-            async (config) => {
+            async (config: InternalAxiosRequestConfig) => {
                 const token = await storage.getToken();
                 if (token) {
                     config.headers.Authorization = `Bearer ${token}`;
                 }
+                // Record start time for duration tracking
+                (config as any)._startTime = Date.now();
+                analytics.apiRequestStarted(config.url || 'unknown', config.method?.toUpperCase() || 'GET');
                 return config;
             },
             (error) => Promise.reject(error)
         );
 
-        // Response interceptor - handle errors
+        // Response interceptor - handle errors + log
         this.client.interceptors.response.use(
-            (response) => response,
+            (response) => {
+                const duration = (response.config as any)._startTime
+                    ? Date.now() - (response.config as any)._startTime
+                    : undefined;
+                analytics.apiRequestSuccess(
+                    response.config.url || 'unknown',
+                    response.config.method?.toUpperCase() || 'GET',
+                    duration
+                );
+                return response;
+            },
             async (error) => {
+                const config = error.config || {};
+                const duration = config._startTime ? Date.now() - config._startTime : undefined;
+                analytics.apiRequestFailed(
+                    config.url || 'unknown',
+                    config.method?.toUpperCase() || 'GET',
+                    error.message,
+                    error.response?.status
+                );
                 if (error.response?.status === 401) {
-                    // Token expired - clear storage
+                    analytics.sessionExpired();
                     await storage.clearAuth();
                 }
                 return Promise.reject(error);
