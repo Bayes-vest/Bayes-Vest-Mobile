@@ -97,4 +97,8 @@ export type RootStackParamList = {
     StockPrediction: { symbol: string };
     Alerts: undefined;
     Settings: undefined;
+    PersonalInfo: undefined;
+    PersonalityTest: undefined;
+    Recommendations: undefined;
+    Insights: undefined;
 };

@@ -18,6 +18,11 @@ import {
   OTPVerificationScreen,
 } from './src/features/auth/screens';
 import { HomeScreen } from './src/features/home/screens/HomeScreen';
+import { AlertsScreen } from './src/features/alerts/screens/AlertsScreen';
+import { PersonalityTestScreen } from './src/features/settings/screens/PersonalityTestScreen';
+import { RecommendationsScreen } from './src/features/insights/screens/RecommendationsScreen';
+import { PersonalInfoScreen } from './src/features/settings/screens/PersonalInfoScreen';
+import { InsightsScreen } from './src/features/insights/screens/InsightsScreen';
 import { PortfolioListScreen } from './src/features/portfolio/screens/PortfolioListScreen';
 import { PortfolioDetailScreen } from './src/features/portfolio/screens/PortfolioDetailScreen';
 import { ProfileScreen } from './src/features/settings/screens/ProfileScreen';
@@ -40,17 +45,17 @@ function LoadingScreen() {
   );
 }
 
-type AppScreen = 'splash' | 'onboarding' | 'signup' | 'login' | 'forgotPassword' | 'otp' | 'home' | 'portfolio' | 'portfolioDetail' | 'insights' | 'profile';
+type AppScreen = 'splash' | 'onboarding' | 'signup' | 'login' | 'forgotPassword' | 'otp' | 'home' | 'portfolio' | 'portfolioDetail' | 'insights' | 'profile' | 'alerts' | 'personalityTest' | 'recommendations' | 'personalInfo';
 type OTPPurpose = 'emailVerification' | 'passwordReset';
 
 // Screens that show the bottom nav bar
-const TABBED_SCREENS: AppScreen[] = ['home', 'portfolio', 'portfolioDetail', 'insights', 'profile'];
+const TABBED_SCREENS: AppScreen[] = ['home', 'portfolio', 'portfolioDetail', 'insights', 'profile', 'alerts', 'recommendations'];
 
 // Map screen to active tab
 function getActiveTab(screen: AppScreen): TabName {
   if (screen === 'portfolio' || screen === 'portfolioDetail') return 'portfolio';
-  if (screen === 'insights') return 'insights';
-  if (screen === 'profile') return 'profile';
+  if (screen === 'insights' || screen === 'recommendations') return 'insights';
+  if (screen === 'profile' || screen === 'personalityTest' || screen === 'personalInfo') return 'profile';
   return 'home';
 }
 
@@ -321,8 +326,8 @@ export default function App() {
         return (
           <HomeScreen
             userName={userName}
-            onLogout={() => { }}
             onNavigateToPortfolio={() => navigateTo('portfolio')}
+            navigation={{ navigate: (s: any, p?: any) => {/* Mock */ } }}
           />
         );
 
@@ -351,15 +356,19 @@ export default function App() {
         );
 
       case 'insights':
-        return (
-          <View style={styles.placeholderScreen}>
-            <View style={styles.placeholderIconCircle}>
-              <Ionicons name="bulb" size={40} color={Colors.primary} />
-            </View>
-            <Text style={styles.placeholderTitle}>Your AI Advisor</Text>
-            <Text style={styles.placeholderText}>Personalized investment insights and advisory powered by BayesVest AI — coming soon</Text>
-          </View>
-        );
+        return <InsightsScreen navigation={{ navigate: (s: any, p?: any) => { } } as any} />;
+
+      case 'alerts':
+        return <AlertsScreen navigation={{ goBack: () => navigateTo('home') } as any} />;
+
+      case 'personalityTest':
+        return <PersonalityTestScreen navigation={{ goBack: () => navigateTo('profile') } as any} />;
+
+      case 'recommendations':
+        return <RecommendationsScreen navigation={{ goBack: () => navigateTo('insights') } as any} />;
+
+      case 'personalInfo':
+        return <PersonalInfoScreen navigation={{ goBack: () => navigateTo('profile') } as any} />;
 
       case 'profile':
         return (
@@ -369,10 +378,13 @@ export default function App() {
             onLogout={async () => {
               await authService.logout();
               analytics.logoutCompleted();
-              analytics.printSessionSummary();
               setUserName('');
-              setUserEmail('');
               navigateTo('login');
+            }}
+            onNavigate={(screen) => {
+              if (screen === 'PersonalInfo') navigateTo('personalInfo');
+              if (screen === 'PersonalityTest') navigateTo('personalityTest');
+              if (screen === 'Alerts' || screen === 'Insights') navigateTo('home');
             }}
           />
         );

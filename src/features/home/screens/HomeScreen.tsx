@@ -15,7 +15,9 @@ import { Colors, FontFamily } from '../../../shared/constants';
 import { analytics } from '../../../shared/services/analytics';
 import { PortfolioChart } from '../../../shared/components/PortfolioChart';
 import { RecommendationCard, Recommendation } from '../../../shared/components/RecommendationCard';
-import { portfolioService } from '../../../features/portfolio/services';
+import { Portfolio } from '../../../shared/types';
+import { portfolioService } from '../../portfolio/services';
+import { predictionsService } from '../../../shared/services/predictionsService';
 
 const { width } = Dimensions.get('window');
 
@@ -37,16 +39,17 @@ const FALLBACK_RECOMMENDATIONS: Recommendation[] = [
 
 interface HomeScreenProps {
     userName?: string;
-    onLogout: () => void;
     onNavigateToPortfolio?: () => void;
+    navigation: any; // Added for navigation
 }
 
-export function HomeScreen({ userName = 'Investor', onNavigateToPortfolio }: HomeScreenProps) {
+export function HomeScreen({ userName = 'Investor', onNavigateToPortfolio, navigation }: HomeScreenProps) {
     const [greeting, setGreeting] = useState('Good morning');
     const [portfolioValue, setPortfolioValue] = useState<number | null>(null);
     const [portfolioReturn, setPortfolioReturn] = useState<number | null>(null);
     const [loadingPortfolio, setLoadingPortfolio] = useState(true);
     const [recommendations] = useState<Recommendation[]>(FALLBACK_RECOMMENDATIONS);
+    const [topPredictions, setTopPredictions] = useState<any[]>([]);
 
     const firstName = userName.split(' ')[0];
 
@@ -58,8 +61,27 @@ export function HomeScreen({ userName = 'Investor', onNavigateToPortfolio }: Hom
         analytics.screenView('HomeScreen', { userName: firstName });
 
         // Fetch portfolio summary from backend
-        fetchPortfolioSummary();
+        fetchData();
     }, []);
+
+    const fetchData = () => {
+        fetchPortfolioSummary();
+        fetchPredictions();
+    };
+
+    const fetchPredictions = async () => {
+        try {
+            const response = await predictionsService.getBatchPredictions(['AAPL', 'TSLA', 'MSFT']);
+            if (response?.success && response.data) {
+                const predsArray = Object.keys(response.data)
+                    .map(key => ({ symbol: key, ...response.data[key] }))
+                    .filter(pred => !pred.error);
+                setTopPredictions(predsArray);
+            }
+        } catch (error) {
+            console.error('Failed fetching home predictions', error);
+        }
+    };
 
     const fetchPortfolioSummary = async () => {
         try {
@@ -100,7 +122,10 @@ export function HomeScreen({ userName = 'Investor', onNavigateToPortfolio }: Hom
                         <Text style={styles.userName}>{firstName}</Text>
                     </View>
                     <View style={styles.headerRight}>
-                        <TouchableOpacity style={styles.notifButton}>
+                        <TouchableOpacity
+                            style={styles.notifButton}
+                            onPress={() => navigation.navigate('Alerts')}
+                        >
                             <Ionicons name="notifications-outline" size={22} color={Colors.textSecondary} />
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.avatarCircle}>
@@ -179,6 +204,61 @@ export function HomeScreen({ userName = 'Investor', onNavigateToPortfolio }: Hom
                                 onPress={(symbol) => analytics.predictionViewed(symbol)}
                             />
                         ))}
+                    </ScrollView>
+                </View>
+
+                {/* ═══ AI Insights ═══ */}
+                <View style={styles.section}>
+                    <View style={styles.sectionHeader}>
+                        <View style={styles.sectionTitleRow}>
+                            <View style={styles.insightIcon}>
+                                <Ionicons name="sparkles" size={16} color={Colors.primary} />
+                            </View>
+                            <Text style={styles.sectionTitle}>AI Insights</Text>
+                        </View>
+                        <TouchableOpacity onPress={() => navigation.navigate('Recommendations')}>
+                            <Text style={styles.seeAll}>See All</Text>
+                        </TouchableOpacity>
+                    </View>
+
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.recommendationsRow}
+                        snapToInterval={295} // card width + margin
+                        decelerationRate="fast"
+                    >
+                        {topPredictions.length === 0 ? (
+                            <RecommendationCard
+                                item={{
+                                    symbol: 'AAPL',
+                                    name: 'Apple',
+                                    action: 'buy' as any,
+                                    confidence: 85,
+                                    currentPrice: 150.0,
+                                    changePercent: 0
+                                }}
+                                onPress={() => { }}
+                            />
+                        ) : (
+                            topPredictions.map((pred, idx) => {
+                                const action = pred.recommendation?.action?.toLowerCase() || 'hold';
+                                return (
+                                    <RecommendationCard
+                                        key={idx}
+                                        item={{ // Wrapped in 'item' prop as per RecommendationCard interface
+                                            symbol: pred.symbol,
+                                            name: pred.symbol, // Assuming name is symbol if not provided
+                                            action: action as any,
+                                            confidence: 0, // Placeholder
+                                            currentPrice: pred.current_price?.current_price || 0,
+                                            changePercent: 0 // Placeholder
+                                        }}
+                                        onPress={() => navigation.navigate('StockPrediction', { symbol: pred.symbol })}
+                                    />
+                                );
+                            })
+                        )}
                     </ScrollView>
                 </View>
 

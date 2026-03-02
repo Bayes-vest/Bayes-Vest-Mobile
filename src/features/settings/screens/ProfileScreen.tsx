@@ -13,11 +13,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, FontFamily } from '../../../shared/constants';
 import { analytics } from '../../../shared/services/analytics';
+import { RootStackParamList } from '../../../shared/types';
 
 interface ProfileScreenProps {
     userName: string;
     userEmail: string;
     onLogout: () => void;
+    onNavigate?: (screen: keyof RootStackParamList) => void;
 }
 
 interface SettingsItem {
@@ -28,7 +30,7 @@ interface SettingsItem {
     danger?: boolean;
 }
 
-export function ProfileScreen({ userName, userEmail, onLogout }: ProfileScreenProps) {
+export function ProfileScreen({ userName, userEmail, onLogout, onNavigate }: ProfileScreenProps) {
     React.useEffect(() => {
         analytics.screenView('ProfileScreen');
     }, []);
@@ -150,7 +152,13 @@ export function ProfileScreen({ userName, userEmail, onLogout }: ProfileScreenPr
                                     activeOpacity={0.6}
                                     onPress={item.onPress || (() => {
                                         analytics.buttonTapped(item.label, 'ProfileScreen');
-                                        Alert.alert(item.label, 'Coming soon!');
+                                        if (item.label === 'Personal Information') {
+                                            onNavigate?.('PersonalInfo');
+                                        } else if (item.label === 'Investment Goals' || item.label === 'Advisor Preferences') {
+                                            onNavigate?.('PersonalityTest');
+                                        } else {
+                                            Alert.alert(item.label, 'Coming soon!');
+                                        }
                                     })}
                                 >
                                     <View style={styles.settingsLeft}>
