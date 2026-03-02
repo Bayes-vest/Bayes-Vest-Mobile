@@ -1,6 +1,7 @@
-// RecommendationCard - ML-powered stock recommendation
+// RecommendationCard - ML-powered stock recommendation with Ionicons
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors, FontFamily } from '../constants';
 
 export interface Recommendation {
@@ -19,9 +20,9 @@ interface RecommendationCardProps {
 }
 
 const ACTION_CONFIG = {
-    buy: { label: '📈 BUY', color: Colors.success, bgColor: Colors.successSoft },
-    hold: { label: '⏸ HOLD', color: Colors.warning, bgColor: Colors.warningSoft },
-    sell: { label: '📉 SELL', color: Colors.error, bgColor: Colors.errorSoft },
+    buy: { label: 'BUY', icon: 'trending-up' as const, color: Colors.success, bgColor: Colors.successSoft },
+    hold: { label: 'HOLD', icon: 'pause' as const, color: Colors.warning, bgColor: Colors.warningSoft },
+    sell: { label: 'SELL', icon: 'trending-down' as const, color: Colors.error, bgColor: Colors.errorSoft },
 };
 
 export function RecommendationCard({ item, onPress }: RecommendationCardProps) {
@@ -36,6 +37,7 @@ export function RecommendationCard({ item, onPress }: RecommendationCardProps) {
         >
             {/* Action Badge */}
             <View style={[styles.badge, { backgroundColor: config.bgColor }]}>
+                <Ionicons name={config.icon} size={12} color={config.color} style={{ marginRight: 4 }} />
                 <Text style={[styles.badgeText, { color: config.color }]}>
                     {config.label}
                 </Text>
@@ -99,7 +101,7 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.surface,
         borderRadius: 16,
         padding: 16,
-        width: 170,
+        width: 175,
         marginRight: 12,
         borderWidth: 1,
         borderColor: Colors.border,
@@ -111,8 +113,10 @@ const styles = StyleSheet.create({
     },
     badge: {
         alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
         paddingHorizontal: 10,
-        paddingVertical: 4,
+        paddingVertical: 5,
         borderRadius: 20,
         marginBottom: 12,
     },
@@ -127,8 +131,8 @@ const styles = StyleSheet.create({
         marginBottom: 12,
     },
     symbolCircle: {
-        width: 32,
-        height: 32,
+        width: 34,
+        height: 34,
         borderRadius: 10,
         backgroundColor: Colors.primarySoft,
         justifyContent: 'center',
@@ -137,20 +141,20 @@ const styles = StyleSheet.create({
     },
     symbolLetter: {
         fontFamily: FontFamily.headingSemiBold,
-        fontSize: 14,
+        fontSize: 15,
         color: Colors.primary,
     },
     symbolInfo: {
         flex: 1,
     },
     symbolText: {
-        fontFamily: FontFamily.headingSemiBold,
-        fontSize: 14,
+        fontFamily: FontFamily.heading,
+        fontSize: 15,
         color: Colors.textPrimary,
     },
     nameText: {
         fontFamily: FontFamily.body,
-        fontSize: 11,
+        fontSize: 12,
         color: Colors.textMuted,
         marginTop: 1,
     },
@@ -161,13 +165,13 @@ const styles = StyleSheet.create({
         marginBottom: 12,
     },
     priceText: {
-        fontFamily: FontFamily.headingSemiBold,
-        fontSize: 16,
+        fontFamily: FontFamily.heading,
+        fontSize: 17,
         color: Colors.textPrimary,
     },
     changeText: {
-        fontFamily: FontFamily.bodyMedium,
-        fontSize: 12,
+        fontFamily: FontFamily.bodySemiBold,
+        fontSize: 13,
     },
     confidenceContainer: {
         flexDirection: 'row',
@@ -175,7 +179,7 @@ const styles = StyleSheet.create({
     },
     confidenceLabel: {
         fontFamily: FontFamily.body,
-        fontSize: 10,
+        fontSize: 11,
         color: Colors.textMuted,
         marginRight: 6,
     },
@@ -192,7 +196,7 @@ const styles = StyleSheet.create({
     },
     confidenceValue: {
         fontFamily: FontFamily.headingSemiBold,
-        fontSize: 10,
+        fontSize: 11,
         marginLeft: 6,
     },
 });

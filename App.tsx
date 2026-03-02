@@ -3,6 +3,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import {
   StyleSheet,
   View,
+  Text,
   ActivityIndicator,
   Alert,
   Animated,
@@ -19,10 +20,12 @@ import {
 import { HomeScreen } from './src/features/home/screens/HomeScreen';
 import { PortfolioListScreen } from './src/features/portfolio/screens/PortfolioListScreen';
 import { PortfolioDetailScreen } from './src/features/portfolio/screens/PortfolioDetailScreen';
+import { ProfileScreen } from './src/features/settings/screens/ProfileScreen';
 import { authService } from './src/features/auth/services/authService';
 import { storage } from './src/shared/services/storage';
 import { analytics } from './src/shared/services/analytics';
 import { BottomNavBar, TabName } from './src/shared/components/BottomNavBar';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors } from './src/shared/constants';
 import { useFonts } from './src/shared/hooks';
 
@@ -121,6 +124,19 @@ export default function App() {
       navigateTo('onboarding');
     }
   }, [navigateTo]);
+
+  // Handle tab press from BottomNavBar — must be before early returns (Rules of Hooks)
+  const handleTabPress = useCallback((tab: TabName) => {
+    const screenMap: Record<TabName, AppScreen> = {
+      home: 'home',
+      portfolio: 'portfolio',
+      insights: 'insights',
+      profile: 'profile',
+    };
+    navigateTo(screenMap[tab]);
+  }, [navigateTo]);
+
+  const showBottomNav = TABBED_SCREENS.includes(currentScreen);
 
   if (!fontsLoaded) {
     return <LoadingScreen />;
@@ -305,13 +321,7 @@ export default function App() {
         return (
           <HomeScreen
             userName={userName}
-            onLogout={async () => {
-              await authService.logout();
-              analytics.logoutCompleted();
-              analytics.printSessionSummary();
-              setUserName('');
-              navigateTo('login');
-            }}
+            onLogout={() => { }}
             onNavigateToPortfolio={() => navigateTo('portfolio')}
           />
         );
@@ -343,19 +353,28 @@ export default function App() {
       case 'insights':
         return (
           <View style={styles.placeholderScreen}>
-            <Text style={styles.placeholderIcon}>🧠</Text>
-            <Text style={styles.placeholderTitle}>Insights</Text>
-            <Text style={styles.placeholderText}>AI-powered insights coming soon</Text>
+            <View style={styles.placeholderIconCircle}>
+              <Ionicons name="bulb" size={40} color={Colors.primary} />
+            </View>
+            <Text style={styles.placeholderTitle}>Your AI Advisor</Text>
+            <Text style={styles.placeholderText}>Personalized investment insights and advisory powered by BayesVest AI — coming soon</Text>
           </View>
         );
 
       case 'profile':
         return (
-          <View style={styles.placeholderScreen}>
-            <Text style={styles.placeholderIcon}>👤</Text>
-            <Text style={styles.placeholderTitle}>Profile</Text>
-            <Text style={styles.placeholderText}>Account settings coming soon</Text>
-          </View>
+          <ProfileScreen
+            userName={userName}
+            userEmail={userEmail}
+            onLogout={async () => {
+              await authService.logout();
+              analytics.logoutCompleted();
+              analytics.printSessionSummary();
+              setUserName('');
+              setUserEmail('');
+              navigateTo('login');
+            }}
+          />
         );
 
       default:
@@ -365,7 +384,7 @@ export default function App() {
 
   return (
     <View style={styles.container}>
-      <StatusBar style={currentScreen === 'home' ? 'dark' : 'dark'} />
+      <StatusBar style="dark" />
       <Animated.View
         style={[
           styles.screenWrapper,
@@ -377,6 +396,12 @@ export default function App() {
       >
         {renderScreen()}
       </Animated.View>
+      {showBottomNav && (
+        <BottomNavBar
+          activeTab={getActiveTab(currentScreen)}
+          onTabPress={handleTabPress}
+        />
+      )}
     </View>
   );
 }
@@ -388,5 +413,33 @@ const styles = StyleSheet.create({
   },
   screenWrapper: {
     flex: 1,
+  },
+  placeholderScreen: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: Colors.background,
+    paddingHorizontal: 40,
+  },
+  placeholderIconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: Colors.primarySoft,
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
+    marginBottom: 20,
+  },
+  placeholderTitle: {
+    fontFamily: 'PlusJakartaSans_700Bold',
+    fontSize: 22,
+    color: '#1C1917',
+    marginBottom: 8,
+  },
+  placeholderText: {
+    fontFamily: 'Urbanist_400Regular',
+    fontSize: 15,
+    color: '#78716C',
+    textAlign: 'center',
   },
 });

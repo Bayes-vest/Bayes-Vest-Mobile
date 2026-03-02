@@ -30,6 +30,8 @@ export interface Portfolio {
     healthScore?: number;
     lastAnalyzedAt?: string;
     holdingCount?: number;
+    totalValue?: number;
+    totalPL?: number;
     createdAt: string;
 }
 
