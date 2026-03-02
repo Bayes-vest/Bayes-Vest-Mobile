@@ -30,6 +30,8 @@ export interface Portfolio {
     healthScore?: number;
     lastAnalyzedAt?: string;
     holdingCount?: number;
+    totalValue?: number;
+    totalPL?: number;
     createdAt: string;
 }
 
@@ -95,4 +97,8 @@ export type RootStackParamList = {
     StockPrediction: { symbol: string };
     Alerts: undefined;
     Settings: undefined;
+    PersonalInfo: undefined;
+    PersonalityTest: undefined;
+    Recommendations: undefined;
+    Insights: undefined;
 };

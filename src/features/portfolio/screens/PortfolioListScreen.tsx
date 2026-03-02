@@ -1,5 +1,5 @@
-// PortfolioListScreen - Shows all user portfolios with CRUD
-import React, { useState, useCallback } from 'react';
+// PortfolioListScreen - Full CRUD with real TextInputs and backend integration
+import React, { useState, useCallback, useEffect } from 'react';
 import {
     View,
     Text,
@@ -10,53 +10,16 @@ import {
     RefreshControl,
     Alert,
     StatusBar,
+    TextInput,
+    KeyboardAvoidingView,
+    Platform,
+    ActivityIndicator,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors, FontFamily } from '../../../shared/constants';
 import { analytics } from '../../../shared/services/analytics';
 import { Portfolio } from '../../../shared/types';
 import { portfolioService } from '../services';
-
-// Sample data until backend is connected
-const SAMPLE_PORTFOLIOS: Portfolio[] = [
-    {
-        _id: '1',
-        userId: 'u1',
-        name: 'Main Portfolio',
-        description: 'My primary investment portfolio',
-        currency: 'NGN',
-        isDefault: true,
-        healthScore: 82,
-        holdingCount: 5,
-        createdAt: '2024-01-15T00:00:00Z',
-    },
-    {
-        _id: '2',
-        userId: 'u1',
-        name: 'US Stocks',
-        description: 'USD-denominated holdings',
-        currency: 'USD',
-        isDefault: false,
-        healthScore: 74,
-        holdingCount: 3,
-        createdAt: '2024-03-20T00:00:00Z',
-    },
-    {
-        _id: '3',
-        userId: 'u1',
-        name: 'Retirement Fund',
-        description: 'Long-term savings',
-        currency: 'NGN',
-        isDefault: false,
-        healthScore: 91,
-        holdingCount: 8,
-        createdAt: '2024-06-01T00:00:00Z',
-    },
-];
-
-interface PortfolioListScreenProps {
-    onSelectPortfolio: (portfolioId: string) => void;
-    onLogout: () => void;
-}
 
 function getHealthColor(score?: number) {
     if (!score) return Colors.textMuted;
@@ -72,9 +35,15 @@ function getHealthLabel(score?: number) {
     return 'At Risk';
 }
 
+interface PortfolioListScreenProps {
+    onSelectPortfolio: (portfolioId: string) => void;
+    onLogout: () => void;
+}
+
 export function PortfolioListScreen({ onSelectPortfolio }: PortfolioListScreenProps) {
-    const [portfolios, setPortfolios] = useState<Portfolio[]>(SAMPLE_PORTFOLIOS);
+    const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
     const [refreshing, setRefreshing] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [showAddModal, setShowAddModal] = useState(false);
     const [editingPortfolio, setEditingPortfolio] = useState<Portfolio | null>(null);
 
@@ -83,18 +52,28 @@ export function PortfolioListScreen({ onSelectPortfolio }: PortfolioListScreenPr
     const [formDescription, setFormDescription] = useState('');
     const [formCurrency, setFormCurrency] = useState<'NGN' | 'USD'>('NGN');
 
-    React.useEffect(() => {
+    useEffect(() => {
         analytics.screenView('PortfolioListScreen');
+        fetchPortfolios();
     }, []);
+
+    const fetchPortfolios = async () => {
+        try {
+            setLoading(true);
+            const response = await portfolioService.getAll();
+            if (response?.data && Array.isArray(response.data)) {
+                setPortfolios(response.data);
+            }
+        } catch (err) {
+            analytics.errorOccurred('fetchPortfolios', 'Could not load portfolios');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleRefresh = useCallback(async () => {
         setRefreshing(true);
-        try {
-            // Will use portfolioService.getAll() when backend is connected
-            analytics.portfolioViewed();
-        } catch (err) {
-            analytics.errorOccurred('portfolioRefresh', 'Failed to refresh portfolios');
-        }
+        await fetchPortfolios();
         setRefreshing(false);
     }, []);
 
@@ -107,47 +86,54 @@ export function PortfolioListScreen({ onSelectPortfolio }: PortfolioListScreenPr
                 {
                     text: 'Delete',
                     style: 'destructive',
-                    onPress: () => {
-                        setPortfolios((prev) => prev.filter((p) => p._id !== portfolio._id));
-                        analytics.buttonTapped('delete_portfolio', 'PortfolioListScreen');
+                    onPress: async () => {
+                        try {
+                            await portfolioService.delete(portfolio._id);
+                            setPortfolios((prev) => prev.filter((p) => p._id !== portfolio._id));
+                            analytics.buttonTapped('delete_portfolio', 'PortfolioListScreen');
+                        } catch (err) {
+                            Alert.alert('Error', 'Could not delete portfolio. Try again.');
+                        }
                     },
                 },
             ]
         );
     };
 
-    const handleAddPortfolio = () => {
+    const handleSave = async () => {
         if (!formName.trim()) {
             Alert.alert('Error', 'Portfolio name is required.');
             return;
         }
 
-        const newPortfolio: Portfolio = {
-            _id: Date.now().toString(),
-            userId: 'u1',
-            name: formName.trim(),
-            description: formDescription.trim() || undefined,
-            currency: formCurrency,
-            isDefault: portfolios.length === 0,
-            holdingCount: 0,
-            createdAt: new Date().toISOString(),
-        };
-
-        if (editingPortfolio) {
-            setPortfolios((prev) =>
-                prev.map((p) =>
-                    p._id === editingPortfolio._id
-                        ? { ...p, name: formName.trim(), description: formDescription.trim(), currency: formCurrency }
-                        : p
-                )
-            );
-            analytics.buttonTapped('edit_portfolio', 'PortfolioListScreen');
-        } else {
-            setPortfolios((prev) => [...prev, newPortfolio]);
-            analytics.buttonTapped('add_portfolio', 'PortfolioListScreen');
+        try {
+            if (editingPortfolio) {
+                const response = await portfolioService.update(editingPortfolio._id, {
+                    name: formName.trim(),
+                    description: formDescription.trim() || undefined,
+                    currency: formCurrency,
+                });
+                if (response?.data) {
+                    setPortfolios((prev) =>
+                        prev.map((p) => p._id === editingPortfolio._id ? { ...p, ...response.data } : p)
+                    );
+                }
+                analytics.buttonTapped('edit_portfolio', 'PortfolioListScreen');
+            } else {
+                const response = await portfolioService.create({
+                    name: formName.trim(),
+                    description: formDescription.trim() || undefined,
+                    currency: formCurrency,
+                });
+                if (response?.data) {
+                    setPortfolios((prev) => [...prev, response.data as Portfolio]);
+                }
+                analytics.buttonTapped('add_portfolio', 'PortfolioListScreen');
+            }
+            resetForm();
+        } catch (err) {
+            Alert.alert('Error', 'Could not save portfolio. Check your connection.');
         }
-
-        resetForm();
     };
 
     const resetForm = () => {
@@ -178,36 +164,42 @@ export function PortfolioListScreen({ onSelectPortfolio }: PortfolioListScreenPr
                     onPress={() => { setEditingPortfolio(null); setShowAddModal(true); }}
                     activeOpacity={0.7}
                 >
-                    <Text style={styles.addButtonText}>+ New</Text>
+                    <Ionicons name="add" size={18} color="#FFFFFF" />
+                    <Text style={styles.addButtonText}> New</Text>
                 </TouchableOpacity>
             </View>
 
             {/* Add/Edit Modal */}
             {showAddModal && (
-                <View style={styles.modalOverlay}>
+                <KeyboardAvoidingView
+                    style={styles.modalOverlay}
+                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                >
+                    <TouchableOpacity style={styles.modalBackdrop} onPress={resetForm} activeOpacity={1} />
                     <View style={styles.modalCard}>
+                        <View style={styles.modalDragBar} />
                         <Text style={styles.modalTitle}>
                             {editingPortfolio ? 'Edit Portfolio' : 'New Portfolio'}
                         </Text>
 
-                        <Text style={styles.inputLabel}>Name *</Text>
-                        <View style={styles.inputContainer}>
-                            <Text style={styles.inputPlaceholder}>{formName || 'e.g. My Stocks'}</Text>
-                        </View>
-                        <TouchableOpacity
-                            style={styles.editableInput}
-                            onPress={() => {
-                                Alert.prompt
-                                    ? Alert.prompt('Portfolio Name', 'Enter a name', (text) => setFormName(text), 'plain-text', formName)
-                                    : Alert.alert('Enter Name', 'Type a portfolio name', [
-                                        { text: 'Main Portfolio', onPress: () => setFormName('Main Portfolio') },
-                                        { text: 'US Stocks', onPress: () => setFormName('US Stocks') },
-                                        { text: 'Savings', onPress: () => setFormName('Savings') },
-                                    ]);
-                            }}
-                        >
-                            <Text style={styles.tapToEdit}>Tap to set name</Text>
-                        </TouchableOpacity>
+                        <Text style={styles.inputLabel}>Name</Text>
+                        <TextInput
+                            style={styles.textInput}
+                            value={formName}
+                            onChangeText={setFormName}
+                            placeholder="e.g. My Stocks"
+                            placeholderTextColor={Colors.textMuted}
+                            autoFocus
+                        />
+
+                        <Text style={styles.inputLabel}>Description (optional)</Text>
+                        <TextInput
+                            style={styles.textInput}
+                            value={formDescription}
+                            onChangeText={setFormDescription}
+                            placeholder="What's this portfolio for?"
+                            placeholderTextColor={Colors.textMuted}
+                        />
 
                         <Text style={styles.inputLabel}>Currency</Text>
                         <View style={styles.currencyRow}>
@@ -228,14 +220,14 @@ export function PortfolioListScreen({ onSelectPortfolio }: PortfolioListScreenPr
                             <TouchableOpacity style={styles.cancelButton} onPress={resetForm}>
                                 <Text style={styles.cancelButtonText}>Cancel</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity style={styles.saveButton} onPress={handleAddPortfolio}>
+                            <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
                                 <Text style={styles.saveButtonText}>
                                     {editingPortfolio ? 'Save Changes' : 'Create'}
                                 </Text>
                             </TouchableOpacity>
                         </View>
                     </View>
-                </View>
+                </KeyboardAvoidingView>
             )}
 
             <ScrollView
@@ -245,10 +237,14 @@ export function PortfolioListScreen({ onSelectPortfolio }: PortfolioListScreenPr
                     <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={Colors.primary} />
                 }
             >
-                {portfolios.length === 0 ? (
+                {loading ? (
+                    <ActivityIndicator size="large" color={Colors.primary} style={{ marginTop: 60 }} />
+                ) : portfolios.length === 0 ? (
                     /* Empty State */
                     <View style={styles.emptyState}>
-                        <Text style={styles.emptyIcon}>💼</Text>
+                        <View style={styles.emptyIconCircle}>
+                            <Ionicons name="briefcase-outline" size={40} color={Colors.primary} />
+                        </View>
                         <Text style={styles.emptyTitle}>No portfolios yet</Text>
                         <Text style={styles.emptySubtext}>
                             Create your first portfolio to start tracking your investments
@@ -257,7 +253,8 @@ export function PortfolioListScreen({ onSelectPortfolio }: PortfolioListScreenPr
                             style={styles.emptyButton}
                             onPress={() => setShowAddModal(true)}
                         >
-                            <Text style={styles.emptyButtonText}>+ Create Portfolio</Text>
+                            <Ionicons name="add" size={18} color="#FFFFFF" />
+                            <Text style={styles.emptyButtonText}> Create Portfolio</Text>
                         </TouchableOpacity>
                     </View>
                 ) : (
@@ -278,9 +275,7 @@ export function PortfolioListScreen({ onSelectPortfolio }: PortfolioListScreenPr
                             <View style={styles.cardHeader}>
                                 <View style={styles.cardTitleRow}>
                                     <View style={styles.cardIconCircle}>
-                                        <Text style={styles.cardIconText}>
-                                            {portfolio.name.charAt(0)}
-                                        </Text>
+                                        <Ionicons name="briefcase" size={18} color={Colors.primary} />
                                     </View>
                                     <View style={styles.cardTitleInfo}>
                                         <Text style={styles.cardName}>{portfolio.name}</Text>
@@ -291,13 +286,11 @@ export function PortfolioListScreen({ onSelectPortfolio }: PortfolioListScreenPr
                                         )}
                                     </View>
                                 </View>
-                                <View>
-                                    {portfolio.isDefault && (
-                                        <View style={styles.defaultBadge}>
-                                            <Text style={styles.defaultBadgeText}>Default</Text>
-                                        </View>
-                                    )}
-                                </View>
+                                {portfolio.isDefault && (
+                                    <View style={styles.defaultBadge}>
+                                        <Text style={styles.defaultBadgeText}>Default</Text>
+                                    </View>
+                                )}
                             </View>
 
                             <View style={styles.cardBody}>
@@ -326,7 +319,7 @@ export function PortfolioListScreen({ onSelectPortfolio }: PortfolioListScreenPr
                                 <Text style={styles.cardDate}>
                                     Created {new Date(portfolio.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                 </Text>
-                                <Text style={styles.cardArrow}>→</Text>
+                                <Ionicons name="chevron-forward" size={16} color={Colors.primary} />
                             </View>
                         </TouchableOpacity>
                     ))
@@ -346,17 +339,19 @@ const styles = StyleSheet.create({
         paddingTop: 16,
         paddingBottom: 12,
     },
-    headerTitle: { fontFamily: FontFamily.heading, fontSize: 26, color: Colors.textPrimary, letterSpacing: -0.5 },
+    headerTitle: { fontFamily: FontFamily.heading, fontSize: 28, color: Colors.textPrimary, letterSpacing: -0.5 },
     addButton: {
         backgroundColor: Colors.primary,
+        flexDirection: 'row',
+        alignItems: 'center',
         paddingHorizontal: 16,
-        paddingVertical: 8,
+        paddingVertical: 10,
         borderRadius: 50,
     },
-    addButtonText: { fontFamily: FontFamily.headingSemiBold, fontSize: 13, color: '#FFFFFF' },
+    addButtonText: { fontFamily: FontFamily.headingSemiBold, fontSize: 14, color: '#FFFFFF' },
     scrollContent: { paddingHorizontal: 20, paddingBottom: 20 },
 
-    // ═══ Portfolio Card ═══
+    // Portfolio Card
     portfolioCard: {
         backgroundColor: Colors.surface,
         borderRadius: 16,
@@ -378,31 +373,30 @@ const styles = StyleSheet.create({
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', flex: 1 },
     cardIconCircle: {
-        width: 40,
-        height: 40,
+        width: 42,
+        height: 42,
         borderRadius: 12,
         backgroundColor: Colors.primarySoft,
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 12,
     },
-    cardIconText: { fontFamily: FontFamily.headingSemiBold, fontSize: 16, color: Colors.primary },
     cardTitleInfo: { flex: 1 },
-    cardName: { fontFamily: FontFamily.headingSemiBold, fontSize: 16, color: Colors.textPrimary },
-    cardDescription: { fontFamily: FontFamily.body, fontSize: 12, color: Colors.textMuted, marginTop: 2 },
+    cardName: { fontFamily: FontFamily.heading, fontSize: 17, color: Colors.textPrimary },
+    cardDescription: { fontFamily: FontFamily.body, fontSize: 13, color: Colors.textMuted, marginTop: 2 },
     defaultBadge: {
         backgroundColor: Colors.primarySoft,
-        paddingHorizontal: 8,
-        paddingVertical: 3,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
         borderRadius: 20,
     },
-    defaultBadgeText: { fontFamily: FontFamily.bodyMedium, fontSize: 10, color: Colors.primary },
+    defaultBadgeText: { fontFamily: FontFamily.bodySemiBold, fontSize: 11, color: Colors.primary },
     cardBody: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 },
     cardStat: { flex: 1 },
-    statLabel: { fontFamily: FontFamily.body, fontSize: 11, color: Colors.textMuted, marginBottom: 4 },
-    statValue: { fontFamily: FontFamily.headingSemiBold, fontSize: 13, color: Colors.textPrimary },
+    statLabel: { fontFamily: FontFamily.body, fontSize: 12, color: Colors.textMuted, marginBottom: 4 },
+    statValue: { fontFamily: FontFamily.headingSemiBold, fontSize: 14, color: Colors.textPrimary },
     healthRow: { flexDirection: 'row', alignItems: 'center' },
-    healthDot: { width: 6, height: 6, borderRadius: 3, marginRight: 4 },
+    healthDot: { width: 7, height: 7, borderRadius: 4, marginRight: 5 },
     cardFooter: {
         flexDirection: 'row',
         justifyContent: 'space-between',
@@ -411,28 +405,45 @@ const styles = StyleSheet.create({
         borderTopColor: Colors.divider,
         paddingTop: 12,
     },
-    cardDate: { fontFamily: FontFamily.body, fontSize: 11, color: Colors.textMuted },
-    cardArrow: { fontFamily: FontFamily.headingSemiBold, fontSize: 16, color: Colors.primary },
+    cardDate: { fontFamily: FontFamily.body, fontSize: 12, color: Colors.textMuted },
 
-    // ═══ Empty State ═══
+    // Empty State
     emptyState: {
         alignItems: 'center',
         paddingTop: 80,
         paddingHorizontal: 40,
     },
-    emptyIcon: { fontSize: 52, marginBottom: 16 },
-    emptyTitle: { fontFamily: FontFamily.headingSemiBold, fontSize: 18, color: Colors.textPrimary, marginBottom: 8 },
-    emptySubtext: { fontFamily: FontFamily.body, fontSize: 14, color: Colors.textSecondary, textAlign: 'center', lineHeight: 22, marginBottom: 24 },
-    emptyButton: { backgroundColor: Colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 50 },
-    emptyButtonText: { fontFamily: FontFamily.headingSemiBold, fontSize: 14, color: '#FFFFFF' },
+    emptyIconCircle: {
+        width: 80,
+        height: 80,
+        borderRadius: 40,
+        backgroundColor: Colors.primarySoft,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 20,
+    },
+    emptyTitle: { fontFamily: FontFamily.heading, fontSize: 20, color: Colors.textPrimary, marginBottom: 8 },
+    emptySubtext: { fontFamily: FontFamily.body, fontSize: 15, color: Colors.textSecondary, textAlign: 'center', lineHeight: 22, marginBottom: 24 },
+    emptyButton: {
+        backgroundColor: Colors.primary,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 24,
+        paddingVertical: 14,
+        borderRadius: 50,
+    },
+    emptyButtonText: { fontFamily: FontFamily.headingSemiBold, fontSize: 15, color: '#FFFFFF' },
 
-    // ═══ Modal ═══
+    // Modal
     modalOverlay: {
         position: 'absolute',
         top: 0, left: 0, right: 0, bottom: 0,
-        backgroundColor: 'rgba(0,0,0,0.4)',
         justifyContent: 'flex-end',
         zIndex: 100,
+    },
+    modalBackdrop: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.4)',
     },
     modalCard: {
         backgroundColor: Colors.surface,
@@ -441,34 +452,42 @@ const styles = StyleSheet.create({
         padding: 24,
         paddingBottom: 40,
     },
-    modalTitle: { fontFamily: FontFamily.heading, fontSize: 20, color: Colors.textPrimary, marginBottom: 20 },
-    inputLabel: { fontFamily: FontFamily.headingSemiBold, fontSize: 13, color: Colors.textBody, marginBottom: 8, marginTop: 12 },
-    inputContainer: {
+    modalDragBar: {
+        width: 40,
+        height: 4,
+        backgroundColor: Colors.warm300,
+        borderRadius: 2,
+        alignSelf: 'center',
+        marginBottom: 16,
+    },
+    modalTitle: { fontFamily: FontFamily.heading, fontSize: 22, color: Colors.textPrimary, marginBottom: 20 },
+    inputLabel: { fontFamily: FontFamily.headingSemiBold, fontSize: 14, color: Colors.textBody, marginBottom: 8, marginTop: 12 },
+    textInput: {
         backgroundColor: Colors.warm50,
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 12,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
+        borderRadius: 14,
+        paddingHorizontal: 16,
+        paddingVertical: 14,
+        fontFamily: FontFamily.bodyMedium,
+        fontSize: 16,
+        color: Colors.textPrimary,
     },
-    inputPlaceholder: { fontFamily: FontFamily.body, fontSize: 15, color: Colors.textMuted },
-    editableInput: { marginTop: 6 },
-    tapToEdit: { fontFamily: FontFamily.bodyMedium, fontSize: 12, color: Colors.primary },
     currencyRow: { flexDirection: 'row', gap: 10 },
     currencyChip: {
         flex: 1,
-        paddingVertical: 10,
-        borderRadius: 12,
+        paddingVertical: 12,
+        borderRadius: 14,
         borderWidth: 1.5,
         borderColor: Colors.border,
         alignItems: 'center',
     },
     currencyChipActive: { borderColor: Colors.primary, backgroundColor: Colors.primarySoft },
-    currencyText: { fontFamily: FontFamily.bodyMedium, fontSize: 14, color: Colors.textSecondary },
+    currencyText: { fontFamily: FontFamily.bodyMedium, fontSize: 15, color: Colors.textSecondary },
     currencyTextActive: { color: Colors.primary, fontFamily: FontFamily.headingSemiBold },
     modalActions: { flexDirection: 'row', gap: 12, marginTop: 24 },
-    cancelButton: { flex: 1, paddingVertical: 14, borderRadius: 50, borderWidth: 1, borderColor: Colors.border, alignItems: 'center' },
-    cancelButtonText: { fontFamily: FontFamily.bodyMedium, fontSize: 14, color: Colors.textSecondary },
-    saveButton: { flex: 2, paddingVertical: 14, borderRadius: 50, backgroundColor: Colors.primary, alignItems: 'center' },
-    saveButtonText: { fontFamily: FontFamily.headingSemiBold, fontSize: 14, color: '#FFFFFF' },
+    cancelButton: { flex: 1, paddingVertical: 15, borderRadius: 50, borderWidth: 1, borderColor: Colors.border, alignItems: 'center' },
+    cancelButtonText: { fontFamily: FontFamily.bodyMedium, fontSize: 15, color: Colors.textSecondary },
+    saveButton: { flex: 2, paddingVertical: 15, borderRadius: 50, backgroundColor: Colors.primary, alignItems: 'center' },
+    saveButtonText: { fontFamily: FontFamily.headingSemiBold, fontSize: 15, color: '#FFFFFF' },
 });
