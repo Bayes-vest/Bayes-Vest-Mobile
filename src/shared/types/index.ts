@@ -73,6 +73,35 @@ export interface Prediction {
     currentPrice?: number;
 }
 
+export interface PredictionResponse {
+    symbol: string;
+    target_date: string;
+    current_price: {
+        current_price: number;
+        open?: number;
+        low?: number;
+    };
+    prediction: {
+        predicted_price: number;
+        upper_bound: number;
+        lower_bound: number;
+        confidence: number;
+    };
+    recommendation: {
+        action: string;
+        confidence?: number;
+        beginner_explanation?: {
+            title: string;
+            emoji: string;
+            simple_explanation: string;
+            reasoning: string;
+            what_it_means: string;
+            next_steps: string;
+            money_advice: string;
+        };
+    };
+}
+
 // Alert
 export interface Alert {
     _id: string;
@@ -101,4 +130,7 @@ export type RootStackParamList = {
     PersonalityTest: undefined;
     Recommendations: undefined;
     Insights: undefined;
+    Security: undefined;
+    Preferences: undefined;
+    Support: undefined;
 };

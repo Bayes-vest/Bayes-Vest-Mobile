@@ -23,9 +23,13 @@ import { PersonalityTestScreen } from './src/features/settings/screens/Personali
 import { RecommendationsScreen } from './src/features/insights/screens/RecommendationsScreen';
 import { PersonalInfoScreen } from './src/features/settings/screens/PersonalInfoScreen';
 import { InsightsScreen } from './src/features/insights/screens/InsightsScreen';
+import { StockPredictionScreen } from './src/features/insights/screens/StockPredictionScreen';
 import { PortfolioListScreen } from './src/features/portfolio/screens/PortfolioListScreen';
 import { PortfolioDetailScreen } from './src/features/portfolio/screens/PortfolioDetailScreen';
 import { ProfileScreen } from './src/features/settings/screens/ProfileScreen';
+import { SecurityScreen } from './src/features/settings/screens/SecurityScreen';
+import { PreferencesScreen } from './src/features/settings/screens/PreferencesScreen';
+import { SupportScreen } from './src/features/settings/screens/SupportScreen';
 import { authService } from './src/features/auth/services/authService';
 import { storage } from './src/shared/services/storage';
 import { analytics } from './src/shared/services/analytics';
@@ -45,7 +49,7 @@ function LoadingScreen() {
   );
 }
 
-type AppScreen = 'splash' | 'onboarding' | 'signup' | 'login' | 'forgotPassword' | 'otp' | 'home' | 'portfolio' | 'portfolioDetail' | 'insights' | 'profile' | 'alerts' | 'personalityTest' | 'recommendations' | 'personalInfo';
+type AppScreen = 'splash' | 'onboarding' | 'signup' | 'login' | 'forgotPassword' | 'otp' | 'home' | 'portfolio' | 'portfolioDetail' | 'insights' | 'profile' | 'alerts' | 'personalityTest' | 'recommendations' | 'personalInfo' | 'stockPrediction' | 'security' | 'preferences' | 'support';
 type OTPPurpose = 'emailVerification' | 'passwordReset';
 
 // Screens that show the bottom nav bar
@@ -67,6 +71,7 @@ export default function App() {
   const [otpPurpose, setOtpPurpose] = useState<OTPPurpose>('emailVerification');
   const [loading, setLoading] = useState(false);
   const [selectedPortfolioId, setSelectedPortfolioId] = useState<string>('');
+  const [selectedPredictionSymbol, setSelectedPredictionSymbol] = useState<string>('');
 
   // Animation
   const slideAnim = useRef(new Animated.Value(0)).current;
@@ -365,7 +370,23 @@ export default function App() {
         return <PersonalityTestScreen navigation={{ goBack: () => navigateTo('profile') } as any} />;
 
       case 'recommendations':
-        return <RecommendationsScreen navigation={{ goBack: () => navigateTo('insights') } as any} />;
+        return (
+          <RecommendationsScreen
+            onGoBack={() => navigateTo('home')}
+            onSelectPrediction={(symbol: string) => {
+              setSelectedPredictionSymbol(symbol);
+              navigateTo('stockPrediction');
+            }}
+          />
+        );
+
+      case 'stockPrediction':
+        return (
+          <StockPredictionScreen
+            symbol={selectedPredictionSymbol}
+            onGoBack={() => navigateTo('home')}
+          />
+        );
 
       case 'personalInfo':
         return <PersonalInfoScreen navigation={{ goBack: () => navigateTo('profile') } as any} />;
@@ -384,8 +405,32 @@ export default function App() {
             onNavigate={(screen) => {
               if (screen === 'PersonalInfo') navigateTo('personalInfo');
               if (screen === 'PersonalityTest') navigateTo('personalityTest');
+              if (screen === 'Security') navigateTo('security');
+              if (screen === 'Preferences') navigateTo('preferences');
+              if (screen === 'Support') navigateTo('support');
               if (screen === 'Alerts' || screen === 'Insights') navigateTo('home');
             }}
+          />
+        );
+
+      case 'security':
+        return (
+          <SecurityScreen
+            onGoBack={() => navigateTo('profile')}
+          />
+        );
+
+      case 'preferences':
+        return (
+          <PreferencesScreen
+            onGoBack={() => navigateTo('profile')}
+          />
+        );
+
+      case 'support':
+        return (
+          <SupportScreen
+            onGoBack={() => navigateTo('profile')}
           />
         );
 

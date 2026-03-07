@@ -1,0 +1,182 @@
+// SecurityScreen - Mock settings for password and biometrics
+import React, { useState } from 'react';
+import {
+    View,
+    Text,
+    StyleSheet,
+    SafeAreaView,
+    ScrollView,
+    TouchableOpacity,
+    Switch,
+    StatusBar,
+    Alert,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Colors, FontFamily } from '../../../shared/constants';
+import { analytics } from '../../../shared/services/analytics';
+
+interface SecurityScreenProps {
+    onGoBack: () => void;
+}
+
+export function SecurityScreen({ onGoBack }: SecurityScreenProps) {
+    const [biometricsEnabled, setBiometricsEnabled] = useState(false);
+    const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
+
+    React.useEffect(() => {
+        analytics.screenView('SecurityScreen');
+    }, []);
+
+    const handleChangePassword = () => {
+        Alert.alert('Change Password', 'A password reset link has been sent to your registered email.');
+        analytics.buttonTapped('change_password', 'SecurityScreen');
+    };
+
+    return (
+        <SafeAreaView style={styles.container}>
+            <StatusBar barStyle="dark-content" backgroundColor={Colors.background} />
+            <View style={styles.header}>
+                <TouchableOpacity onPress={onGoBack} activeOpacity={0.7} style={styles.backBtn}>
+                    <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
+                </TouchableOpacity>
+                <Text style={styles.headerTitle}>Security</Text>
+                <View style={{ width: 24 }} />
+            </View>
+
+            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+
+                <View style={styles.settingsGroup}>
+                    <Text style={styles.groupTitle}>Authentication</Text>
+                    <View style={styles.groupCard}>
+
+                        <TouchableOpacity style={[styles.settingsRow, styles.settingsRowBorder]} onPress={handleChangePassword}>
+                            <View style={styles.settingsLeft}>
+                                <View style={styles.settingsIconCircle}>
+                                    <Ionicons name="key-outline" size={18} color={Colors.primary} />
+                                </View>
+                                <View>
+                                    <Text style={styles.settingsLabel}>Change Password</Text>
+                                    <Text style={styles.settingsSubtitle}>Last changed 3 months ago</Text>
+                                </View>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+                        </TouchableOpacity>
+
+                        <View style={styles.settingsRow}>
+                            <View style={styles.settingsLeft}>
+                                <View style={styles.settingsIconCircle}>
+                                    <Ionicons name="finger-print-outline" size={18} color={Colors.primary} />
+                                </View>
+                                <View>
+                                    <Text style={styles.settingsLabel}>Face ID / Touch ID</Text>
+                                    <Text style={styles.settingsSubtitle}>Unlock app with biometrics</Text>
+                                </View>
+                            </View>
+                            <Switch
+                                trackColor={{ false: Colors.border, true: Colors.primary }}
+                                thumbColor="#FFF"
+                                value={biometricsEnabled}
+                                onValueChange={setBiometricsEnabled}
+                            />
+                        </View>
+                    </View>
+                </View>
+
+                <View style={[styles.settingsGroup, { marginTop: 24 }]}>
+                    <Text style={styles.groupTitle}>Advanced</Text>
+                    <View style={styles.groupCard}>
+                        <View style={styles.settingsRow}>
+                            <View style={styles.settingsLeft}>
+                                <View style={styles.settingsIconCircle}>
+                                    <Ionicons name="phone-portrait-outline" size={18} color={Colors.primary} />
+                                </View>
+                                <View>
+                                    <Text style={styles.settingsLabel}>Two-Factor Auth</Text>
+                                    <Text style={styles.settingsSubtitle}>Extra security for your account</Text>
+                                </View>
+                            </View>
+                            <Switch
+                                trackColor={{ false: Colors.border, true: Colors.primary }}
+                                thumbColor="#FFF"
+                                value={twoFactorEnabled}
+                                onValueChange={setTwoFactorEnabled}
+                            />
+                        </View>
+                    </View>
+                </View>
+
+            </ScrollView>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: Colors.background },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 20,
+        height: 56,
+        paddingTop: 10,
+    },
+    backBtn: { padding: 4, marginLeft: -4 },
+    headerTitle: { fontFamily: FontFamily.headingSemiBold, fontSize: 17, color: Colors.textPrimary },
+
+    scrollContent: { padding: 20 },
+
+    // Settings
+    settingsGroup: { marginBottom: 8 },
+    groupTitle: {
+        fontFamily: FontFamily.headingSemiBold,
+        fontSize: 13,
+        color: Colors.textMuted,
+        textTransform: 'uppercase',
+        letterSpacing: 0.5,
+        marginBottom: 8,
+        marginLeft: 4,
+    },
+    groupCard: {
+        backgroundColor: Colors.surface,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: Colors.border,
+        overflow: 'hidden',
+    },
+    settingsRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingVertical: 14,
+        paddingHorizontal: 16,
+    },
+    settingsRowBorder: {
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.divider,
+    },
+    settingsLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+    },
+    settingsIconCircle: {
+        width: 34,
+        height: 34,
+        borderRadius: 10,
+        backgroundColor: Colors.primarySoft,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: 14,
+    },
+    settingsLabel: {
+        fontFamily: FontFamily.bodySemiBold,
+        fontSize: 15,
+        color: Colors.textPrimary,
+    },
+    settingsSubtitle: {
+        fontFamily: FontFamily.body,
+        fontSize: 12,
+        color: Colors.textMuted,
+        marginTop: 2,
+    },
+});

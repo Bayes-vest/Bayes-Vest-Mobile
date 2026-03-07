@@ -8,13 +8,14 @@ import { RootStackParamList } from '../../../shared/types';
 import { analytics } from '../../../shared/services/analytics';
 
 type Props = {
-    navigation: NativeStackNavigationProp<RootStackParamList, 'Recommendations'>;
+    onGoBack: () => void;
+    onSelectPrediction: (symbol: string) => void;
 };
 
 // Top 10 stocks we track for "See All" market recommendations
 const TOP_STOCKS = ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'META', 'NVDA'];
 
-export function RecommendationsScreen({ navigation }: Props) {
+export function RecommendationsScreen({ onGoBack, onSelectPrediction }: Props) {
     const [predictions, setPredictions] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -53,7 +54,7 @@ export function RecommendationsScreen({ navigation }: Props) {
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+                <TouchableOpacity onPress={onGoBack} style={styles.backButton}>
                     <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>AI Top Picks</Text>
@@ -85,7 +86,7 @@ export function RecommendationsScreen({ navigation }: Props) {
                             <TouchableOpacity
                                 key={idx}
                                 style={styles.card}
-                                onPress={() => navigation.navigate('StockPrediction', { symbol: pred.symbol })}
+                                onPress={() => onSelectPrediction(pred.symbol)}
                                 activeOpacity={0.8}
                             >
                                 <View style={styles.cardHeader}>
