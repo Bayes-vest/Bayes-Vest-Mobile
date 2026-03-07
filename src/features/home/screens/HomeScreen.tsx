@@ -225,7 +225,7 @@ export function HomeScreen({ userName = 'Investor', onNavigateToPortfolio, navig
                         horizontal
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={styles.recommendationsRow}
-                        snapToInterval={295} // card width + margin
+                        snapToInterval={292} // wider card width + margin (280 + 12)
                         decelerationRate="fast"
                     >
                         {topPredictions.length === 0 ? (
@@ -236,7 +236,16 @@ export function HomeScreen({ userName = 'Investor', onNavigateToPortfolio, navig
                                     action: 'buy' as any,
                                     confidence: 85,
                                     currentPrice: 150.0,
-                                    changePercent: 0
+                                    changePercent: 0,
+                                    beginnerExplanation: {
+                                        emoji: '🟡',
+                                        title: 'BUY - Looks promising',
+                                        simple_explanation: 'Our AI thinks AAPL could be a good investment.',
+                                        what_it_means: 'The model sees some positive signals, but it\'s not super confident.',
+                                        confidence_emoji: '⚠️',
+                                        confidence_level: 'MEDIUM',
+                                        money_advice: 'Consider investing a small amount.'
+                                    }
                                 }}
                                 onPress={() => { }}
                             />
@@ -246,13 +255,14 @@ export function HomeScreen({ userName = 'Investor', onNavigateToPortfolio, navig
                                 return (
                                     <RecommendationCard
                                         key={idx}
-                                        item={{ // Wrapped in 'item' prop as per RecommendationCard interface
+                                        item={{
                                             symbol: pred.symbol,
-                                            name: pred.symbol, // Assuming name is symbol if not provided
+                                            name: pred.symbol,
                                             action: action as any,
-                                            confidence: 0, // Placeholder
+                                            confidence: pred.prediction?.confidence || 0,
                                             currentPrice: pred.current_price?.current_price || 0,
-                                            changePercent: 0 // Placeholder
+                                            changePercent: ((pred.prediction?.predicted_price || 0) - (pred.current_price?.current_price || 0)) / (pred.current_price?.current_price || 1) * 100,
+                                            beginnerExplanation: pred.recommendation?.beginner_explanation
                                         }}
                                         onPress={() => navigation.navigate('StockPrediction', { symbol: pred.symbol })}
                                     />

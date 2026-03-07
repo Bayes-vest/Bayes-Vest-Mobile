@@ -1,0 +1,3 @@
+﻿src/features/alerts/screens/AlertsScreen.tsx(22,27): error TS2339: Property 'data' does not exist on type 'Alert[]'.
+src/features/alerts/screens/AlertsScreen.tsx(22,58): error TS2339: Property 'data' does not exist on type 'Alert[]'.
+src/features/alerts/screens/AlertsScreen.tsx(23,36): error TS2339: Property 'data' does not exist on type 'Alert[]'.
