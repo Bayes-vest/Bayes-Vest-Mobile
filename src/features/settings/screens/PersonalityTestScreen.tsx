@@ -11,31 +11,55 @@ type Props = {
     navigation: NativeStackNavigationProp<RootStackParamList, 'PersonalityTest'>;
 };
 
-const RISK_OPTIONS = [
-    { value: 'conservative', label: 'Conservative', desc: 'Prioritize preserving money over high returns.' },
-    { value: 'moderate', label: 'Moderate', desc: 'A balance of growth and safety.' },
-    { value: 'aggressive', label: 'Aggressive', desc: 'Maximize returns, willing to accept higher risk.' },
-    { value: 'very_aggressive', label: 'Very Aggressive', desc: 'Maximum growth, high risk tolerance.' }
+// 1. Age Range
+const AGE_OPTIONS = [
+    { value: '18-24', label: '18 - 24 (Starting out)' },
+    { value: '25-34', label: '25 - 34 (Building career)' },
+    { value: '35-44', label: '35 - 44 (Established)' },
+    { value: '45-54', label: '45 - 54 (Peak earning)' },
+    { value: '55+', label: '55+ (Nearing retirement)' }
 ];
 
-const HORIZON_OPTIONS = [
-    { value: 180, label: 'Short Term (6 months)', desc: 'Need access to funds soon.' },
-    { value: 365, label: 'Medium Term (1 year)', desc: 'Planning for the near future.' },
-    { value: 1825, label: 'Long Term (5+ years)', desc: 'Investing for retirement or long-term wealth.' }
+// 2. Salary Range
+const SALARY_OPTIONS = [
+    { value: 'under-50k', label: 'Under $50,000 / yr' },
+    { value: '50k-100k', label: '$50k - $100k / yr' },
+    { value: '100k-250k', label: '$100k - $250k / yr' },
+    { value: 'over-250k', label: 'Over $250k / yr' }
 ];
 
-const GOAL_OPTIONS = [
-    { value: 'growth', label: 'Capital Growth', icon: 'trending-up' },
-    { value: 'income', label: 'Dividend Income', icon: 'cash-outline' },
-    { value: 'preservation', label: 'Wealth Preservation', icon: 'shield-checkmark-outline' }
+// 3. Income Sources
+const INCOME_OPTIONS = [
+    { value: 'salary', label: 'Full-time Salary', icon: 'briefcase-outline' },
+    { value: 'business', label: 'Business Owner', icon: 'business-outline' },
+    { value: 'freelance', label: 'Freelance / Gig', icon: 'laptop-outline' },
+    { value: 'investments', label: 'Other Investments', icon: 'trending-up-outline' }
+];
+
+// 4. Wealth Bracket / Goal
+const WEALTH_OPTIONS = [
+    { value: 'growing', label: 'Trying to grow my savings', desc: 'Focus on aggressive long-term growth.' },
+    { value: 'preserving', label: 'Want to protect what I have', desc: 'Focus on safety and stability.' },
+    { value: 'income', label: 'Need extra cash flow', desc: 'Focus on dividends and steady payouts.' }
+];
+
+// 5. Risk Scenarios (Plain English)
+const RISK_SCENARIO_OPTIONS = [
+    { value: 'conservative', label: "I'd panic and sell.", desc: "You prefer safety. You don't want to lose any money, even if it means smaller gains." },
+    { value: 'moderate', label: "I'd be nervous, but hold.", desc: "You want decent growth but with some safety nets." },
+    { value: 'aggressive', label: "I'd see it as a chance to buy more!", desc: "You embrace volatility for the chance of big rewards." }
 ];
 
 export function PersonalityTestScreen({ navigation }: Props) {
     const [step, setStep] = useState(1);
-    const [riskProfile, setRiskProfile] = useState<string | null>(null);
-    const [horizon, setHorizon] = useState<number | null>(null);
-    const [goals, setGoals] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
+
+    // State Variables
+    const [ageRange, setAgeRange] = useState<string | null>(null);
+    const [salaryRange, setSalaryRange] = useState<string | null>(null);
+    const [incomeSources, setIncomeSources] = useState<string[]>([]);
+    const [wealthBracket, setWealthBracket] = useState<string | null>(null);
+    const [riskAbility, setRiskAbility] = useState<string | null>(null);
 
     const handleNext = () => setStep(step + 1);
     const handleBack = () => {
@@ -43,36 +67,72 @@ export function PersonalityTestScreen({ navigation }: Props) {
         else navigation.goBack();
     };
 
-    const toggleGoal = (goal: string) => {
-        if (goals.includes(goal)) {
-            setGoals(goals.filter(g => g !== goal));
+    const toggleIncomeSource = (source: string) => {
+        if (incomeSources.includes(source)) {
+            setIncomeSources(incomeSources.filter(s => s !== source));
         } else {
-            setGoals([...goals, goal]);
+            setIncomeSources([...incomeSources, source]);
         }
     };
 
     const handleSave = async () => {
-        if (!riskProfile || !horizon || goals.length === 0) return;
+        if (!ageRange || !salaryRange || incomeSources.length === 0 || !wealthBracket || !riskAbility) return;
 
         try {
             setLoading(true);
             const response = await userService.updatePersonality({
-                riskProfile: riskProfile as any,
-                investmentHorizonDays: horizon,
-                investmentGoals: goals
+                ageRange,
+                salaryRange,
+                incomeSources,
+                wealthBracket,
+                riskAbility,
+                riskProfile: riskAbility as any, // mapping for backwards compatibility
             });
 
             if (response?.success || response?.data) {
                 analytics.buttonTapped('save_personality', 'PersonalityTestScreen');
-                Alert.alert('Success', 'Your AI Advisor profile has been updated.', [
-                    { text: 'OK', onPress: () => navigation.goBack() }
+                Alert.alert('Perfect!', "Your AI Co-Pilot is now tailored specifically to your life.", [
+                    { text: 'Start Exploring', onPress: () => navigation.goBack() }
                 ]);
             }
         } catch (error) {
-            Alert.alert('Error', 'Could not save your preferences. Please try again.');
+            Alert.alert('Error', 'Could not save your profile. Please try again.');
         } finally {
             setLoading(false);
         }
+    };
+
+    const renderRadioOptions = (options: any[], selectedValue: string | null, onSelect: (val: string) => void) => {
+        return options.map((opt) => (
+            <TouchableOpacity
+                key={opt.value}
+                style={[styles.optionCard, selectedValue === opt.value && styles.optionCardActive]}
+                onPress={() => onSelect(opt.value)}
+            >
+                <View style={styles.optionTextContainer}>
+                    <Text style={[styles.optionTitle, selectedValue === opt.value && styles.optionTitleActive]}>
+                        {opt.label}
+                    </Text>
+                    {opt.desc && (
+                        <Text style={[styles.optionDesc, selectedValue === opt.value && styles.optionDescActive]}>
+                            {opt.desc}
+                        </Text>
+                    )}
+                </View>
+                <View style={[styles.radio, selectedValue === opt.value && styles.radioActive]}>
+                    {selectedValue === opt.value && <View style={styles.radioInner} />}
+                </View>
+            </TouchableOpacity>
+        ));
+    };
+
+    const isNextDisabled = () => {
+        if (step === 1 && !ageRange) return true;
+        if (step === 2 && !salaryRange) return true;
+        if (step === 3 && incomeSources.length === 0) return true;
+        if (step === 4 && !wealthBracket) return true;
+        if (step === 5 && !riskAbility) return true;
+        return false;
     };
 
     return (
@@ -82,91 +142,53 @@ export function PersonalityTestScreen({ navigation }: Props) {
                 <TouchableOpacity onPress={handleBack} style={styles.backButton}>
                     <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Advisor Setup ({step}/3)</Text>
+                <Text style={styles.headerTitle}>AI Setup ({step}/5)</Text>
                 <View style={{ width: 40 }} />
             </View>
 
             {/* Progress Bar */}
             <View style={styles.progressContainer}>
-                <View style={[styles.progressBar, { width: `${(step / 3) * 100}%` }]} />
+                <View style={[styles.progressBar, { width: `${(step / 5) * 100}%` }]} />
             </View>
 
             <ScrollView contentContainerStyle={styles.content}>
                 {step === 1 && (
                     <View style={styles.stepContainer}>
                         <View style={styles.iconCircle}>
-                            <Ionicons name="speedometer-outline" size={32} color={Colors.primary} />
+                            <Ionicons name="person-outline" size={32} color={Colors.primary} />
                         </View>
-                        <Text style={styles.title}>What is your risk tolerance?</Text>
-                        <Text style={styles.subtitle}>This helps us tailor stock recommendations.</Text>
-
-                        {RISK_OPTIONS.map((opt) => (
-                            <TouchableOpacity
-                                key={opt.value}
-                                style={[styles.optionCard, riskProfile === opt.value && styles.optionCardActive]}
-                                onPress={() => setRiskProfile(opt.value)}
-                            >
-                                <View style={styles.optionTextContainer}>
-                                    <Text style={[styles.optionTitle, riskProfile === opt.value && styles.optionTitleActive]}>
-                                        {opt.label}
-                                    </Text>
-                                    <Text style={[styles.optionDesc, riskProfile === opt.value && styles.optionDescActive]}>
-                                        {opt.desc}
-                                    </Text>
-                                </View>
-                                <View style={[styles.radio, riskProfile === opt.value && styles.radioActive]}>
-                                    {riskProfile === opt.value && <View style={styles.radioInner} />}
-                                </View>
-                            </TouchableOpacity>
-                        ))}
+                        <Text style={styles.title}>Let's talk about you.</Text>
+                        <Text style={styles.subtitle}>Our AI needs some context to give you the perfect advice. First, what's your age?</Text>
+                        {renderRadioOptions(AGE_OPTIONS, ageRange, setAgeRange)}
                     </View>
                 )}
 
                 {step === 2 && (
                     <View style={styles.stepContainer}>
                         <View style={styles.iconCircle}>
-                            <Ionicons name="calendar-outline" size={32} color={Colors.primary} />
+                            <Ionicons name="cash-outline" size={32} color={Colors.primary} />
                         </View>
-                        <Text style={styles.title}>What is your time horizon?</Text>
-                        <Text style={styles.subtitle}>How long do you plan to hold your investments?</Text>
-
-                        {HORIZON_OPTIONS.map((opt) => (
-                            <TouchableOpacity
-                                key={opt.value}
-                                style={[styles.optionCard, horizon === opt.value && styles.optionCardActive]}
-                                onPress={() => setHorizon(opt.value)}
-                            >
-                                <View style={styles.optionTextContainer}>
-                                    <Text style={[styles.optionTitle, horizon === opt.value && styles.optionTitleActive]}>
-                                        {opt.label}
-                                    </Text>
-                                    <Text style={[styles.optionDesc, horizon === opt.value && styles.optionDescActive]}>
-                                        {opt.desc}
-                                    </Text>
-                                </View>
-                                <View style={[styles.radio, horizon === opt.value && styles.radioActive]}>
-                                    {horizon === opt.value && <View style={styles.radioInner} />}
-                                </View>
-                            </TouchableOpacity>
-                        ))}
+                        <Text style={styles.title}>What does your income look like right now?</Text>
+                        <Text style={styles.subtitle}>This helps us figure out how much buffer you have.</Text>
+                        {renderRadioOptions(SALARY_OPTIONS, salaryRange, setSalaryRange)}
                     </View>
                 )}
 
                 {step === 3 && (
                     <View style={styles.stepContainer}>
                         <View style={styles.iconCircle}>
-                            <Ionicons name="flag-outline" size={32} color={Colors.primary} />
+                            <Ionicons name="wallet-outline" size={32} color={Colors.primary} />
                         </View>
-                        <Text style={styles.title}>What are your goals?</Text>
+                        <Text style={styles.title}>Where does this income come from?</Text>
                         <Text style={styles.subtitle}>Select all that apply.</Text>
 
-                        {GOAL_OPTIONS.map((opt) => {
-                            const isActive = goals.includes(opt.value);
+                        {INCOME_OPTIONS.map((opt) => {
+                            const isActive = incomeSources.includes(opt.value);
                             return (
                                 <TouchableOpacity
                                     key={opt.value}
                                     style={[styles.optionCard, isActive && styles.optionCardActive]}
-                                    onPress={() => toggleGoal(opt.value)}
+                                    onPress={() => toggleIncomeSource(opt.value)}
                                 >
                                     <View style={[styles.iconBox, isActive && { backgroundColor: '#FFFFFF20' }]}>
                                         <Ionicons name={opt.icon as any} size={22} color={isActive ? Colors.primary : Colors.textMuted} />
@@ -184,27 +206,49 @@ export function PersonalityTestScreen({ navigation }: Props) {
                         })}
                     </View>
                 )}
+
+                {step === 4 && (
+                    <View style={styles.stepContainer}>
+                        <View style={styles.iconCircle}>
+                            <Ionicons name="trending-up-outline" size={32} color={Colors.primary} />
+                        </View>
+                        <Text style={styles.title}>What's the main goal?</Text>
+                        <Text style={styles.subtitle}>Are we swinging for the fences or playing it safe?</Text>
+                        {renderRadioOptions(WEALTH_OPTIONS, wealthBracket, setWealthBracket)}
+                    </View>
+                )}
+
+                {step === 5 && (
+                    <View style={styles.stepContainer}>
+                        <View style={styles.iconCircle}>
+                            <Ionicons name="warning-outline" size={32} color={Colors.primary} />
+                        </View>
+                        <Text style={styles.title}>Imagine the market drops 20% tomorrow.</Text>
+                        <Text style={styles.subtitle}>What is your gut reaction?</Text>
+                        {renderRadioOptions(RISK_SCENARIO_OPTIONS, riskAbility, setRiskAbility)}
+                    </View>
+                )}
             </ScrollView>
 
             <View style={styles.footer}>
-                {step < 3 ? (
+                {step < 5 ? (
                     <TouchableOpacity
-                        style={[styles.primaryButton, (!riskProfile && step === 1 || !horizon && step === 2) && styles.primaryButtonDisabled]}
+                        style={[styles.primaryButton, isNextDisabled() && styles.primaryButtonDisabled]}
                         onPress={handleNext}
-                        disabled={(!riskProfile && step === 1) || (!horizon && step === 2)}
+                        disabled={isNextDisabled()}
                     >
                         <Text style={styles.primaryButtonText}>Continue</Text>
                     </TouchableOpacity>
                 ) : (
                     <TouchableOpacity
-                        style={[styles.primaryButton, goals.length === 0 && styles.primaryButtonDisabled]}
+                        style={[styles.primaryButton, isNextDisabled() && styles.primaryButtonDisabled]}
                         onPress={handleSave}
-                        disabled={goals.length === 0 || loading}
+                        disabled={isNextDisabled() || loading}
                     >
                         {loading ? (
                             <ActivityIndicator color="#FFFFFF" />
                         ) : (
-                            <Text style={styles.primaryButtonText}>Finish Setup</Text>
+                            <Text style={styles.primaryButtonText}>Finish AI Setup</Text>
                         )}
                     </TouchableOpacity>
                 )}
@@ -227,7 +271,7 @@ const styles = StyleSheet.create({
     headerTitle: { fontFamily: FontFamily.headingSemiBold, fontSize: 18, color: Colors.textPrimary },
     progressContainer: { height: 4, backgroundColor: Colors.border, width: '100%' },
     progressBar: { height: '100%', backgroundColor: Colors.primary },
-    content: { padding: 24 },
+    content: { padding: 24, paddingBottom: 60 },
     stepContainer: { flex: 1 },
     iconCircle: {
         width: 64,
@@ -239,7 +283,7 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     title: { fontFamily: FontFamily.heading, fontSize: 26, color: Colors.textPrimary, marginBottom: 8 },
-    subtitle: { fontFamily: FontFamily.body, fontSize: 16, color: Colors.textSecondary, marginBottom: 32 },
+    subtitle: { fontFamily: FontFamily.body, fontSize: 16, color: Colors.textSecondary, marginBottom: 32, lineHeight: 22 },
 
     optionCard: {
         flexDirection: 'row',

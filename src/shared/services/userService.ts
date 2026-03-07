@@ -5,6 +5,11 @@ export interface PersonalityData {
     riskProfile?: 'conservative' | 'moderate' | 'aggressive' | 'very_aggressive';
     investmentGoals?: string[];
     investmentHorizonDays?: number;
+    ageRange?: string;
+    salaryRange?: string;
+    incomeSources?: string[];
+    wealthBracket?: string;
+    riskAbility?: string;
 }
 
 export const userService = {

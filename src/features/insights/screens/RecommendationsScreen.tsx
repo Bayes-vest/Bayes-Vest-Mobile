@@ -114,14 +114,33 @@ export function RecommendationsScreen({ navigation }: Props) {
 
                                 <View style={styles.divider} />
 
-                                <Text style={styles.reasoning} numberOfLines={2}>
-                                    {rec?.beginner_explanation?.simple_explanation || rec?.reasoning || 'AI analysis complete.'}
-                                </Text>
-
-                                <View style={styles.confidenceRow}>
-                                    <Ionicons name="analytics" size={14} color={Colors.textMuted} />
-                                    <Text style={styles.confidenceText}>{confidence}% Confidence Score</Text>
-                                </View>
+                                {rec?.beginner_explanation ? (
+                                    <View style={styles.teacherContainer}>
+                                        <Text style={styles.teacherTitle}>
+                                            {rec.beginner_explanation.emoji} {rec.beginner_explanation.title}
+                                        </Text>
+                                        <Text style={styles.reasoning} numberOfLines={3}>
+                                            {rec.beginner_explanation.simple_explanation}
+                                        </Text>
+                                        <View style={styles.teacherSubContainer}>
+                                            <Ionicons name="bulb-outline" size={14} color={Colors.primary} style={{ marginTop: 2, marginRight: 6 }} />
+                                            <Text style={styles.teacherSubText} numberOfLines={2}>
+                                                <Text style={{ fontFamily: FontFamily.headingSemiBold }}>Advice: </Text>
+                                                {rec.beginner_explanation.money_advice}
+                                            </Text>
+                                        </View>
+                                    </View>
+                                ) : (
+                                    <>
+                                        <Text style={styles.reasoning} numberOfLines={3}>
+                                            {rec?.reasoning || 'AI analysis complete.'}
+                                        </Text>
+                                        <View style={styles.confidenceRow}>
+                                            <Ionicons name="analytics" size={14} color={Colors.textMuted} />
+                                            <Text style={styles.confidenceText}>{confidence}% Confidence Score</Text>
+                                        </View>
+                                    </>
+                                )}
                             </TouchableOpacity>
                         );
                     })
@@ -180,5 +199,31 @@ const styles = StyleSheet.create({
     reasoning: { fontFamily: FontFamily.bodyMedium, fontSize: 14, color: Colors.textSecondary, lineHeight: 20, marginBottom: 12 },
 
     confidenceRow: { flexDirection: 'row', alignItems: 'center' },
-    confidenceText: { fontFamily: FontFamily.bodySemiBold, fontSize: 12, color: Colors.textMuted, marginLeft: 6 }
+    confidenceText: { fontFamily: FontFamily.bodySemiBold, fontSize: 12, color: Colors.textMuted, marginLeft: 6 },
+
+    teacherContainer: {
+        backgroundColor: Colors.primarySoft,
+        borderRadius: 12,
+        padding: 12,
+    },
+    teacherTitle: {
+        fontFamily: FontFamily.headingSemiBold,
+        fontSize: 14,
+        color: Colors.textPrimary,
+        marginBottom: 6,
+    },
+    teacherSubContainer: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        borderTopWidth: 1,
+        borderTopColor: 'rgba(0,0,0,0.05)',
+        paddingTop: 8,
+    },
+    teacherSubText: {
+        flex: 1,
+        fontFamily: FontFamily.body,
+        fontSize: 13,
+        color: Colors.primary,
+        lineHeight: 18,
+    }
 });

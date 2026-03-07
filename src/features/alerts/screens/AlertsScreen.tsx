@@ -19,8 +19,8 @@ export function AlertsScreen({ navigation }: Props) {
     const fetchAlerts = async () => {
         try {
             const response = await alertsService.getAlerts();
-            if (response?.data && Array.isArray(response.data)) {
-                setAlerts(response.data);
+            if (response && Array.isArray(response)) {
+                setAlerts(response);
             }
         } catch (error) {
             console.error('Failed to fetch alerts', error);
